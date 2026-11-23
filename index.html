@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Tekenbank">
 <link rel="manifest" href="manifest.webmanifest">
 <style>:root{color-scheme:light;padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
-<title>Tekenbank (VI)</title>
+<title>Tekenbank (VII)</title>
 </head>
 <body>
 <style>
@@ -48,7 +48,7 @@
     background:radial-gradient(circle var(--gr) at 100% 50%, transparent calc(var(--gr) - 7px), color-mix(in srgb, var(--ink) 7%, transparent) calc(var(--gr) - 2.5px), color-mix(in srgb, var(--ink) 16%, transparent) var(--gr), transparent calc(var(--gr) + .5px))}
   #lgcut{position:absolute;right:calc(var(--gr) * -1);top:50%;width:calc(var(--gr)*2);height:calc(var(--gr)*2);margin-top:calc(var(--gr) * -1);border-radius:50%;pointer-events:none;z-index:25;box-shadow:0 0 0 .75px rgba(0,0,0,.22)}   /* only the sheet's thin cut edge; no shadow on the paper */
   #app{position:fixed;inset:0;z-index:1;display:flex;flex-direction:column;min-width:0;background:var(--paper);transition:transform .45s cubic-bezier(.32,.72,0,1);will-change:transform}
-  #app::after{content:"";position:absolute;top:0;bottom:0;right:0;width:1px;background:var(--ink);opacity:0;pointer-events:none;z-index:30}   /* the sheet's edge, inside the sheet: the thumb notch breaks it */
+  #app::after{content:"";position:absolute;top:0;bottom:0;right:0;width:1px;background:var(--ink);opacity:0;pointer-events:none;z-index:70}   /* the sheet's edge, inside the sheet: the thumb notch breaks it */
   #app.shifted::after,#app.drag::after{opacity:1}
   #app.shifted #lgcut,#app.drag #lgcut{box-shadow:0 0 0 1px var(--ink)}   /* the edge line runs round the notch */
   #app.shifted{transform:translate3d(calc(-1 * var(--lw)),0,0)}
@@ -211,7 +211,7 @@
 
   /* legend */
   /* the legend always lies beneath the sheet, so the thumb notch shows its paper */
-  #legend{position:fixed;top:0;right:0;bottom:0;width:var(--lw);z-index:0;overflow:auto;background:var(--paper);padding:calc(14px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 40px 18px;font-size:15px;line-height:1.55;text-align:justify;-webkit-hyphens:auto;hyphens:auto;scrollbar-width:none;overflow-x:hidden}
+  #legend{position:fixed;top:0;right:0;bottom:0;width:var(--lw);z-index:0;overflow:auto;background:var(--paper);box-shadow:calc(-1 * var(--lw)) 0 0 var(--paper);padding:calc(14px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 40px 18px;font-size:15px;line-height:1.55;text-align:justify;-webkit-hyphens:auto;hyphens:auto;scrollbar-width:none;overflow-x:hidden}
   #legend::-webkit-scrollbar{display:none}
   /* under the sheet the legend's words lie a little further right, so the thumb notch shows them; opening, they slide back to their margin (no reflow) */
   #legend>*{transform:translateX(var(--lx, 13px))}
