@@ -3,7 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<meta name="theme-color" content="#f3f1ec">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tekenbank">
+<link rel="manifest" href="manifest.webmanifest">
+<style>:root{color-scheme:light;padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>Tekenbank (VI)</title>
 </head>
 <body>
@@ -2743,7 +2749,8 @@ function fxTick(dt, now){
    A preset link opens still, and so does the page for anyone who has asked for reduced motion --- */
 (()=>{
   const kidsHash = /kids/.test(location.hash), hasLink = (location.hash || '').length > 1;
-  if(kidsHash || (hasLink && lastHash)) return;   // only a link that brought presets opens still; otherwise it always plays
+  if(kidsHash) return;
+  if(hasLink && lastHash){ ['autoPub','autoEnv'].forEach(k=>{ state[k] = true; const el = $(k); if(el) el.checked = true; }); syncPlay(); return; }   // a preset link keeps its forms, but the figures walk and the weather turns
   AUTO_KEYS.forEach(k=>{ state[k] = true; const el = $(k); if(el) el.checked = true; }); syncPlay();
   // it keeps playing while you look around, open cards, read the legend or pick a month; only what you change yourself stops (see the reply)
 })();
@@ -3067,6 +3074,12 @@ function walkOut(p, obs, goal){
   setInterval(()=>{ const on = !!lostSince && performance.now() - lostSince > 1200 && !state.top && !document.body.classList.contains('kids');
     if(on){ const c = coarse.matches; ov.querySelector('span').innerHTML = (c ? 'tik' : 'klik') + ' op centreer,<br>' + (c ? 'dubbeltik' : 'dubbelklik') + ' op de grond<br>of wacht even'; }
     ov.classList.toggle('on', on); }, 300); }
+
+/* hosted version: the browser's top strip takes the colour of the sky at the top of the picture */
+{ const meta = document.querySelector('meta[name="theme-color"]'), _c = new THREE.Color(); let last = '';
+  setInterval(()=>{ try{ const bg = scene.background && scene.background.isColor ? scene.background : null; if(!bg) return;
+    _c.copy(bg); if(sky.visible) _c.lerp(skyMat.uniforms.top.value, Math.min(1, skyMat.uniforms.op.value)*0.85);
+    const hx = '#' + _c.getHexString(); if(hx === last) return; last = hx; meta.setAttribute('content', hx); document.documentElement.style.background = hx; document.body.style.background = hx; }catch(_){} }, 500); }
 </script>
 
 </body>
