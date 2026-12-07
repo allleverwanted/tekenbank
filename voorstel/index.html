@@ -379,11 +379,11 @@
 .bl-paper .bl-inner::-webkit-scrollbar{display:none}
 .bl-paper .bl-edge{position:absolute;right:0;top:0;bottom:0;width:14px;cursor:ew-resize;touch-action:none}
 .bl-tab{position:fixed;left:0;top:0;width:24px;padding:12px 0;border:1px solid var(--ink);border-left:0;border-radius:0 6px 6px 0;background:var(--paper);color:var(--ink);font:14px/22px var(--font);writing-mode:vertical-rl;white-space:nowrap;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;justify-content:flex-start;align-items:center;will-change:transform}
-.bl-tab{transition:translate .2s ease-out}
+.bl-tab{transition:width .2s ease-out}
 .bl-tab:active{cursor:grabbing}
-@media (hover:hover){ .bl-tab:not([aria-expanded="true"]):hover{translate:4px 0} }   /* a light peek, no fill */
+@media (hover:hover){ .bl-tab:not([aria-expanded="true"]):hover{width:28px} }   /* a light peek: the tab grows out from the edge, no fill, no gap */
 .bl-paper.bl-anim{transition:transform .3s cubic-bezier(.32,.72,0,1)}
-.bl-tab.bl-anim{transition:transform .3s cubic-bezier(.32,.72,0,1),translate .2s ease-out}
+.bl-tab.bl-anim{transition:transform .3s cubic-bezier(.32,.72,0,1),width .2s ease-out}
 .bl-paper h2{font-size:19px;margin:2px 0 10px;font-weight:700;line-height:1.25}
 .bl-paper h3{font-size:12px;margin:18px 0 6px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);font-weight:700}
 .bl-paper p{margin:0 0 10px}
@@ -3208,10 +3208,12 @@ function walkOut(p, obs, goal){
 
   function layout(){
     const W = innerWidth, gts = [...document.querySelectorAll('#tabbar .gt')].map(b=>b.getBoundingClientRect().top).filter(t=>t > 0);
-    const avail = gts.length ? Math.max(200, Math.min(...gts) - 6) : innerHeight - 110;   // the tabs end above the deck's own tabs; an open page runs over them
-    const slot = (avail - 10) / N;
+    const deckTop = gts.length ? Math.max(200, Math.min(...gts) - 6) : innerHeight - 110;   // the tabs end above the deck's own tabs; an open page runs over them
     cards.forEach(c=>{ c.tab.style.fontSize = '14px'; c.tab.style.height = 'auto'; });
     let tallest = Math.max(...cards.map(c=>c.tab.offsetHeight));
+    // keep about a tenth of the height clear above the deck, unless the tabs would no longer fit
+    const avail = Math.max(Math.min(deckTop, 10 + N * tallest), deckTop - innerHeight * 0.1);
+    const slot = (avail - 10) / N;
     if(tallest > slot){ cards.forEach(c=>{ c.tab.style.fontSize = '12px'; }); tallest = Math.max(...cards.map(c=>c.tab.offsetHeight)); }
     const len = Math.max(tallest, slot) + 1;   // one against the other: no gaps, the borders overlap
     L = {pw: Math.min(460, W - 24 - 14), bd: 0};   // a closed page is all the way out of sight: only its tab shows
