@@ -3212,12 +3212,14 @@ function walkOut(p, obs, goal){
   setInterval(tick, 600); tick();
 })();
 
-// centreer rides with the picture: when the scene is shifted (a phone sheet coming up), the word moves with it
+// centreer rides with the picture: when the scene is shifted (a phone sheet coming up), the word moves with it;
+// it is dark on a light scene and light on a dark one (night, zwart), whatever the page theme
 (function(){
-  let last = null;
+  let last = null, lastC = '';
   (function follow(){
     const h = document.getElementById('home'), y = (typeof vOff !== 'undefined' && vOff && vOff.y) || 0;
     if(h && y !== last){ h.style.translate = '-50% calc(-50% - ' + y + 'px)'; last = y; }
+    if(h){ const c = isDark() ? 'rgba(255,255,255,.88)' : 'rgba(0,0,0,.82)'; if(c !== lastC){ h.style.color = c; lastC = c; } }   // follows the scene's light, not the page theme
     requestAnimationFrame(follow);
   })();
 })();
