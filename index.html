@@ -2974,9 +2974,10 @@ homeB.addEventListener('click', ()=>{ if(state.top) $('miniMode').click(); frame
 function tickHome(){ const play = $('play'); if(play && homeB.previousSibling !== play) play.after(homeB);
   if(!camHome && camAnim.t >= 1 && !state.top) camHome = {pos:camera.position.clone(), tgt:controls.target.clone()};   // the view the page opened on
   let lost = false;
-  if(camHome && camAnim.t >= 1 && !state.top){ const d0 = camHome.pos.distanceTo(camHome.tgt), d1 = camera.position.distanceTo(controls.target);
-    const a0 = camHome.pos.clone().sub(camHome.tgt).normalize(), a1 = camera.position.clone().sub(controls.target).normalize();
-    lost = Math.abs(Math.log(d1/d0)) > 0.45 || a0.dot(a1) < 0.82 || controls.target.distanceTo(camHome.tgt) > d0*0.35; }
+  // only when it is needed: when a good part of the forms has gone out of the picture, or they have shrunk to a speck
+  if(camHome && camAnim.t >= 1 && !state.top && items.length){ const W = view.clientWidth, H = view.clientHeight; let inside = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    items.forEach(m=>{ const [x, y, z] = scr(m.mesh.position); if(z > -1 && z < 1 && x > 0 && x < W && y > 0 && y < H) inside++; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
+    lost = inside < items.length*0.6 || (items.length > 1 && Math.hypot(x1 - x0, y1 - y0) < Math.min(W, H)*0.06); }
   else if(state.top) lost = true;
   homeB.classList.toggle('on', lost); }
 setInterval(tickHome, 400);
