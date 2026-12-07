@@ -3305,7 +3305,7 @@ function walkOut(p, obs, goal){
   }
   function restack(){
     cards.forEach(c=>{ const up = c === outCard;
-      c.paper.style.zIndex = up ? 5 : 3;   // above the scene, under the panels (6), the presets (7) and the deck below (20+)
+      c.paper.style.zIndex = up ? 5 : (c.peeking ? 4 : 3);   // above the scene, under the panels (6) and the deck below (20+); a peeking page covers the tab above
       c.tab.style.zIndex = up ? 5 : 4; });   // equal values keep the page order: a lower tab lies over the one above
   }
   function animTo(c, x, done){
@@ -3315,7 +3315,7 @@ function walkOut(p, obs, goal){
   function openCard(c){
     enterReading();
     cards.forEach(o=>{ if(o !== c && o.out) closeCard(o, true); });
-    c.out = true; outCard = c; restack(); c.tab.setAttribute('aria-expanded', 'true');
+    c.out = true; c.peeking = false; outCard = c; restack(); c.tab.setAttribute('aria-expanded', 'true');
     opens++; const showHint = opens % 3 === 1;                      // the first time, then every third time a page is pulled out
     animTo(c, L.pw, ()=>{ if(showHint) setTimeout(()=> hint(c), 1300); });
   }
@@ -3374,8 +3374,9 @@ function walkOut(p, obs, goal){
   function peek(c, on){
     if(c.out || (dragging && dragging.c === c)) return;
     c.paper.classList.add('bl-anim'); c.tab.classList.add('bl-anim'); setEdge(c, on ? 4 : L.bd);
-    if(on) c.paper.style.zIndex = 4;   // its page then covers the corner of the tab above, which it overlaps
-    clearTimeout(c.peekT); c.peekT = setTimeout(()=>{ c.paper.classList.remove('bl-anim'); c.tab.classList.remove('bl-anim'); if(!on && !c.out) restack(); }, 320);
+    clearTimeout(c.peekT);
+    if(on){ c.peeking = true; restack(); }   // its page then covers the corner of the tab above, which it overlaps
+    c.peekT = setTimeout(()=>{ c.paper.classList.remove('bl-anim'); c.tab.classList.remove('bl-anim'); if(!on){ c.peeking = false; restack(); } }, 320);
   }
   cards.forEach(c=>{
     if(matchMedia('(hover:hover)').matches){ c.tab.addEventListener('pointerenter', ()=> peek(c, true)); c.tab.addEventListener('pointerleave', ()=> peek(c, false)); }
