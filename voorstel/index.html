@@ -370,6 +370,22 @@
 #gate .err{color:var(--red);font-size:12px;min-height:14px}
 #presetsWrap{left:calc(max(12px, env(safe-area-inset-left, 0px)) + 26px)}   /* clear of the side tabs */
 
+/* ===================== indieningsversie: terug · speel · centreer ===================== */
+/* no pills: three big lowercase words in brackets, centred on the scene at 30 % from the top */
+body:not(.kids) #view>#play,body:not(.kids) #view>#home,body:not(.kids) #view>#back{position:absolute;z-index:7;top:30%;margin:0;padding:0;width:auto;height:auto;border:0;border-radius:0;background:none!important;
+  -webkit-backdrop-filter:none;backdrop-filter:none;font:400 clamp(20px, 4.6vw, 34px)/1 var(--font);color:var(--ink);translate:0 -50%;white-space:nowrap;cursor:pointer}
+body:not(.kids) #view>#play{left:50%;right:auto;translate:-50% -50%;color:var(--red)}
+body:not(.kids) #view>#play svg{display:none}
+body:not(.kids) #view>#play::before{content:"(speel)"}
+body:not(.kids) #view>#play.on::before{content:"(pauze)"}
+body:not(.kids) #view>#home{left:calc(50% + 2.2em);right:auto}
+body:not(.kids) #view>#back{right:calc(50% + 2.2em);left:auto}
+body:not(.kids) #view>#home::before,body:not(.kids) #view>#back::before{content:"("} body:not(.kids) #view>#home::after,body:not(.kids) #view>#back::after{content:")"}
+#back{opacity:0;pointer-events:none;transition:opacity .35s ease-out}
+#back.on{opacity:1;pointer-events:auto}
+body.kids #back{display:none}
+@media (hover:hover){ body:not(.kids) #view>#play:hover,body:not(.kids) #view>#home:hover,body:not(.kids) #view>#back:hover{text-decoration:underline;text-underline-offset:.15em;text-decoration-thickness:1px} }
+
 /* ===================== indieningsversie: bladlaag ===================== */
 /* the cards of the deck below, turned a quarter: every page rests on one edge (one line), the tabs in one column
    from the top, like the dividers of a binder. Pages and tabs are siblings, so a resting tab lies above every
@@ -3164,6 +3180,30 @@ function walkOut(p, obs, goal){
   });
 })();
 
+// ===================== indieningsversie: terug naar vorige standen =====================
+// every change of the configuration (by hand, by an auto-cycle, by a reference) is remembered; 'terug' steps back through them.
+// the camera alone does not count, and neither does the audience shuffling; panels stay as they are.
+(function(){
+  const back = document.createElement('button'); back.id = 'back'; back.type = 'button'; back.textContent = 'terug';
+  back.title = 'vorige stand'; back.setAttribute('aria-label', 'terug naar de vorige stand');
+  const snap = () => { const p = capture(); delete p.panels; return p; };
+  const keyOf = p => { try{ return encodeState({...p.state, figSeed: 0}, [0, 0, 0], [0, 0, 0]); }catch(_){ return ''; } };
+  const hist = []; let last = null, lastKey = '';
+  function tick(){
+    const play = document.getElementById('play'); if(play && play.parentNode && back.nextSibling !== play) play.before(back);
+    const p = snap(), k = keyOf(p); if(!k) return;
+    if(k !== lastKey){ if(last){ hist.push(last); if(hist.length > 40) hist.shift(); } lastKey = k; }
+    last = p;   // the latest view of this configuration, camera included
+    back.classList.toggle('on', hist.length > 0);
+  }
+  back.addEventListener('click', ()=>{
+    const p = hist.pop(); if(!p) return;
+    last = p; lastKey = keyOf(p); restoreP(p);
+    back.classList.toggle('on', hist.length > 0);
+  });
+  setInterval(tick, 600); tick();
+})();
+
 // ===================== indieningsversie: bladlaag =====================
 (function(){
   const SHEETS = [{"label": "Abstract", "html": "\n<h2>Tekenbank</h2>\n<p class=\"sub\">Kunstintegratie MPC Terbank &ndash; &ldquo;een warm nest&rdquo;</p>\n<p><em>Tekenbank</em> is een familie van verankerde stalen lussen, afgeleid van een eenvoudige draadpuzzel. Dezelfde vormen lezen als schrift <span class=\"bl-ref bl-t-opst\" data-set=\"ps:0-0-0-0-8-1-83pclw-2s-1f-1m-2g-21-0-7tesq-0-0-1-9m-1-0-5-aqsx-aqfj-arcw-aprw-aq1x-apry\">op een rij</span>, als verhaal <span class=\"bl-ref bl-t-opst\" data-set=\"arr:verspreid\">verspreid</span>, of als nest <span class=\"bl-ref bl-t-opst\" data-set=\"ps:2-0-0-0-5-2-83pclw-2s-1o-p-12-21-0-7tesq-0-0-8-ai-3-0-d-aqbh-apvy-aq94-apqg-apxk-apsd\">op een hoop</span>: betekenis zit niet in het ding, maar in hoe het bij elkaar staat. Jongeren uit de leefgroepen die naar de nieuwbouw verhuizen geven mee vorm aan het werk en verkennen zo hun nieuwe nest, in twee werkperiodes onder begeleiding van Gitte Van der Biest (JES vzw) en Jan Duerinck.</p>\n<p class=\"vb\"><i>vb.</i><span class=\"bl-ref bl-t-fam\" data-set=\"arr:uitgesloten,sc:mix,complexity:1\">&eacute;&eacute;n grote, complexe vorm</span> alleen naast <span class=\"bl-ref bl-t-opst\" data-set=\"arr:uitgesloten,n:5\">een klein groepje</span></p>\n<p class=\"vb\"><i>vb.</i><span class=\"bl-ref bl-t-fam\" data-set=\"n:6,geo:1,arr:paar\">zes hoekige vormen</span>, <span class=\"bl-ref bl-t-opst\" data-set=\"arr:paar,n:6\">twee per twee</span></p>\n"}, {"label": "Visie", "html": "\n<h2>Een nest is een hoop lijnen. Wat is dan een tekening?</h2>\n<p>Een nest is gemaakt van lijnen: takjes, sprieten en draden die in elkaar haken tot er een kommetje ontstaat. Niemand heeft het getekend, toch lezen we het meteen. Het is dicht gevlochten en zit liever hoog dan op de grond: zichtbaar verscholen. Het beschermt zonder helemaal toe te zijn. Een jonge vogel kijkt naar buiten, en wie van buiten kijkt, ziet het nest.</p>\n<p class=\"vb\"><i>vb.</i><span class=\"bl-ref bl-t-opst\" data-set=\"ps:2-0-0-0-5-2-83pclw-2s-1o-p-12-21-0-7tesq-0-0-8-ai-3-0-d-aqbh-apvy-aq94-apqg-apxk-apsd\">op een hoop</span> verdwijnen de afzonderlijke vormen in een kluwen</p>\n<p>In de themavraag zit dezelfde spanning: een warme plek moet beschutten, maar mag niets verstoppen. We lezen &ldquo;een warm nest&rdquo; daarom niet als een beeld om na te bootsen, maar als een vraag naar vorm: welke eigenschappen heeft een plek die als thuis aanvoelt, en hoe bouwen lijnen, vormen, kleuren en composities mee aan die betekenis?</p>\n<h3>Tekens die je kan vastnemen</h3>\n<p>Mijn praktijk vertrekt van de kleine eenheden van beeldtaal: tekens. Beeldtaal werkt zoals taal: er zijn tekens, en er is een grammatica die ze samen iets laat zeggen. Een speld, een lus, een licht, een weerspiegeling: alledaagse dingen die we lezen zonder erbij na te denken. Ik manipuleer (vergroot, giet, buig en verplaats) ze, en bekijk wat er dan met hun betekenis gebeurt &ndash; zoals de splitpen die ik bouwde in STUK van meer dan drie meter lang (2021).</p>\n<p>Voor Terbank vertrek ik van een bescheiden voorwerp: de eenvoudige draadpuzzel, twee of drie gebogen lussen, en een eventueel staafje, die in elkaar haken. Het is een open vorm met &eacute;&eacute;n oplossing en meerdere beginpunten. Je lost hem op met je ogen of met je handen, alleen of samen, of je laat hem gewoon liggen.</p>\n<p class=\"vb\"><i>vb.</i>een teken wordt complexer met <span class=\"bl-ref bl-t-fam\" data-set=\"complexity:1\">meer plooien</span>, stapt uit het vlak met <span class=\"bl-ref bl-t-fam\" data-set=\"spatial:1\">meer ruimte</span>, en gaat van groei naar constructie met <span class=\"bl-ref bl-t-fam\" data-set=\"geo:1\">meer geometrie</span></p>\n<p class=\"vb\"><i>vb.</i><span class=\"bl-ref bl-t-fam\" data-set=\"variation:0\">weinig variatie</span>: je ziet &eacute;&eacute;n familie &ndash; <span class=\"bl-ref bl-t-fam\" data-set=\"variation:1\">veel variatie</span>: je ziet een menigte</p>\n<h3>Een familie van lussen</h3>\n<p><em>Tekenbank</em> wordt een familie van verankerde lussen in gebogen stalen buis. Wat de familie vertelt, hangt af van hoe ze samen staat: <span class=\"bl-ref bl-t-opst\" data-set=\"ps:0-0-0-0-8-1-83pclw-2s-1f-1m-2g-21-0-7tesq-0-0-1-9m-1-0-5-aqsx-aqfj-arcw-aprw-aq1x-apry\">op een rij</span> lezen ze als schrift, <span class=\"bl-ref bl-t-opst\" data-set=\"arr:verspreid\">verspreid</span> vormen ze een verhaal, <span class=\"bl-ref bl-t-opst\" data-set=\"ps:2-0-0-0-5-2-83pclw-2s-1o-p-12-21-0-7tesq-0-0-8-ai-3-0-d-aqbh-apvy-aq94-apqg-apxk-apsd\">op een hoop</span> verdwijnen de afzonderlijke vormen en ontstaat een kluwen: een nest.</p>\n<p class=\"vb\"><i>vb.</i>twee vormen <span class=\"bl-ref bl-t-opst\" data-set=\"arr:tegenover,n:2\">tegenover elkaar</span>, als in gesprek</p>\n<p class=\"vb\"><i>vb.</i>een groep <span class=\"bl-ref bl-t-opst\" data-set=\"arr:kring\">in een kring</span>, die een plek insluit</p>\n<p class=\"vb\"><i>vb.</i>een groep met <span class=\"bl-ref bl-t-opst\" data-set=\"arr:uitgesloten\">&eacute;&eacute;n die erbuiten staat</span></p>\n<p class=\"vb\"><i>vb.</i>dezelfde opstelling <span class=\"bl-ref bl-t-omg\" data-set=\"env:ochtend\">in de ochtend</span>, <span class=\"bl-ref bl-t-omg\" data-set=\"env:regen\">in de regen</span> en <span class=\"bl-ref bl-t-omg\" data-set=\"env:nacht\">&rsquo;s nachts</span></p>\n<h3>Mee leren kijken</h3>\n<p>We werken met jongeren uit de leefgroepen die naar de nieuwbouw verhuizen. Dat gebeurt met de handen, in twee werkperiodes. In <b>werkperiode 1</b> (zes namiddagen, voorjaar 2027) verkennen we telkens &eacute;&eacute;n aspect en leggen we opstellingen vast in korte stop-motionfilmpjes. In <b>werkperiode 2</b> (vier namiddagen, najaar 2027) maken de deelnemers kennis met het ontwerp zelf. Elke werkperiode wordt getoetst bij Loes Messens en gevoed door inspraaktools van Kind &amp; Samenleving.</p>\n<h3>Wij</h3>\n<p><b>Jan</b>: Als kind ging ik mee op de kampen die mijn ouders als begeleiders organiseerden voor volwassenen met een beperking.</p>\n<p><b>Gitte</b>: Ik studeerde sociaal werk en culturele studies en betrek al zeven jaar kinderen en jongeren bij het ontwerp van de publieke ruimte in Brussel.</p>\n"}, {"label": "Concept", "html": "\n<h2>Concept</h2>\n<p class=\"note\">De zones zelf (linde, pad, boomgaard) liggen vast; de concrete invulling per zone &ndash; welke vorm, hoeveel elementen, de precieze schaal &ndash; is op dit moment nog <b>suggestief</b>: een illustratie van hoe het werk kan werken, geen vastgelegd ontwerp.</p>\n<p><em>Tekenbank</em> wordt een familie van verankerde lussen in gebogen stalen buis (<span class=\"bl-ref bl-t-mat\" data-set=\"mat:galva\">verzinkt</span> of <span class=\"bl-ref bl-t-mat\" data-set=\"mat:kleur,color:#ff1744\">gepoedercoat</span>), afgeleid van de eenvoudige draadpuzzel: &eacute;&eacute;n oplossing, meerdere beginpunten, op eigen tempo te spelen, alleen of samen. Geen losse onderdelen.</p>\n<p>Dezelfde familie krijgt op de site drie zones, elk met een eigen lezing. Onderstaande invulling is een voorbeeld, niet de definitieve verdeling.</p>\n<h3>Bij de linde</h3>\n<p>Een dichte groep lussen <span class=\"bl-ref bl-t-opst\" data-set=\"ps:2-0-0-0-5-2-83pclw-2s-1o-p-12-21-0-7tesq-0-0-8-ai-3-0-d-aqbh-apvy-aq94-apqg-apxk-apsd\">op een hoop</span>: de vormen worden een kluwen, een nest. Dit is meteen de ontmoetingsplek &ndash; samen zitten, praten, rusten.</p>\n<p class=\"vb\"><i>vb.</i><span class=\"bl-ref bl-t-pub\" data-set=\"ps:2-0-0-0-5-2-83pclw-2s-1o-p-12-21-0-7tesq-0-0-8-ai-3-0-d-aqbh-apvy-aq94-apqg-apxk-apsd,who:groep\">een groep jongeren</span> die erin en ertussen zit</p>\n<h3>Langs het pad</h3>\n<p>Een reeks <span class=\"bl-ref bl-t-opst\" data-set=\"ps:0-0-0-0-8-1-83pclw-2s-1f-1m-2g-21-0-7tesq-0-0-1-9m-1-0-5-aqsx-aqfj-arcw-aprw-aq1x-apry\">op een rij</span>: de vormen lezen als schrift. Hier loop en lees je.</p>\n<p class=\"vb\"><i>vb.</i><span class=\"bl-ref bl-t-cam\" data-set=\"cam:boven\">van bovenaf</span> gezien wordt de rij een zin</p>\n<h3>In de boomgaard</h3>\n<p>Enkele losse elementen <span class=\"bl-ref bl-t-opst\" data-set=\"arr:verspreid\">verspreid</span>: een verhaal, een veld waar het oog tussen de dingen beweegt. Hier zoek je, speel je, of ben je even apart.</p>\n<p class=\"vb\"><i>vb.</i><span class=\"bl-ref bl-t-fam\" data-set=\"arr:verspreid,n:7,sc:mix\">zes kleine en &eacute;&eacute;n grote</span>, nooit op gelijke afstand</p>\n<h3>Maat en kleur</h3>\n<p>Er komen twee maten, eveneens indicatief: klein (&plusmn; 0,7 &times; 1,4 m, buis &Oslash; 60 mm), op handhoogte en zittend te bespelen, en groot (&plusmn; 1 &times; 2,1 m, buis &Oslash; 90 mm), staand. Op <span class=\"bl-ref bl-t-cam\" data-set=\"cam:kind\">ooghoogte van een kind</span> lees je het verschil meteen. Het aantal elementen ligt nog niet vast (ruw: 6 &agrave; 12). Elk element wordt van bij het ontwerp getoetst aan EN 1176.</p>\n<p>Kleur maakt de zones herkenbaar: <span class=\"bl-ref bl-t-mat\" data-set=\"mat:kleur,color:#00c853\">&eacute;&eacute;n duidelijke kleur per zone</span>, in plaats van subtiele tinten &ndash; de sculpturen werken zo ook als bewegwijzering op de site.</p>\n<p>Thema en opdracht komen hier samen: &eacute;&eacute;n werk met meerdere zones beantwoordt zowel de vraag naar een speelelement als naar een ontmoetingsplek, zonder apart grondwerk.</p>\n"}, {"label": "Participatie", "html": "\n<h2>Het traject</h2>\n<p>Via het participatief luik begeleiden we de deelnemers bij hun verhuis naar een nieuw warm nest. In twee werkperiodes geven deelnemers mee vorm aan het kunstwerk en verkennen ze de locatie van hun nieuw nest, zodat zowel het werk als de plek van hen wordt.</p>\n<h3>Deelnemers en werkwijze</h3>\n<p>We richten ons op de leefgroepen die naar de nieuwbouw verhuizen, eventueel aangevuld met de nu al aanwezige oudste groep. We werken steeds met &plusmn; 6 deelnemers plus begeleiding. Aantal, leeftijden en samenstelling bepalen we samen met de verantwoordelijke begeleiders: de doelgroep is de grens. Het werk is van de kunstenaar; opstelling, kleur en vormentaal dragen de sporen van de groep.</p>\n<h3>Werkperiode 1: inspraak en co-creatie</h3>\n<p>In 6 namiddagen (telkens 20&rsquo; doen, 40&rsquo; maken, 20&rsquo; terugkijken) ontwerpen we samen de sporen die in het kunstwerk worden ge&iuml;mplementeerd. Centraal staat wat de deelnemers maken, vertellen en dromen. Elke namiddag &eacute;&eacute;n aspect:</p>\n<p class=\"vb\"><i>vb.</i>opstellen: van <span class=\"bl-ref bl-t-opst\" data-set=\"ps:0-0-0-0-8-1-83pclw-2s-1f-1m-2g-21-0-7tesq-0-0-1-9m-1-0-5-aqsx-aqfj-arcw-aprw-aq1x-apry\">een rij</span> naar <span class=\"bl-ref bl-t-opst\" data-set=\"arr:kring\">een kring</span></p>\n<p class=\"vb\"><i>vb.</i>vormen: <span class=\"bl-ref bl-t-fam\" data-set=\"complexity:1\">plooien</span> en <span class=\"bl-ref bl-t-fam\" data-set=\"geo:1\">hoeken</span> toevoegen</p>\n<p class=\"vb\"><i>vb.</i>kleur: <span class=\"bl-ref bl-t-mat\" data-set=\"mat:kleur,color:#2979ff\">een eigen kleur</span> kiezen</p>\n<p class=\"vb\"><i>vb.</i>licht: hoe het werk staat <span class=\"bl-ref bl-t-omg\" data-set=\"env:bewolkt\">op een grijze dag</span> en <span class=\"bl-ref bl-t-omg\" data-set=\"env:dag\">in de zon</span></p>\n<p class=\"vb\"><i>vb.</i>schaal: <span class=\"bl-ref bl-t-pub\" data-set=\"who:kind\">jezelf ernaast zetten</span></p>\n<h3>Werkperiode 2: eigenaarschap cre&euml;ren</h3>\n<p>Een fysieke ingreep zonder gedragenheid bij gebruikers en begeleiders levert frictie op. In 4 namiddagen maken de deelnemers kennis met het ontwerp. Wat prikkelt hen, waar haken ze af, in hoeverre herkennen ze hun sporen?</p>\n<h3>Op maat en met expertise</h3>\n<p>Naast de specifieke expertise van Gitte wordt er voor elke werkperiode ook feedback gegeven door Loes Messens, expert in participatie van kinderen en jongeren met een beperking. We gebruiken literatuur en inspraaktools van Kind &amp; Samenleving.</p>\n"}, {"label": "Team en raming", "html": "\n<h2>Team</h2>\n<p><b>Jan Duerinck</b> &ndash; beeldend kunstenaar en vormgever, co&ouml;rdinator Spatial Computing Lab (LUCA School of Arts). Daar komt het technische luik vandaan: 3D-scans, 3D-modellen en de applicatie <em>Tekenbank (digitaal)</em>.</p>\n<p><b>Gitte Van der Biest</b> &ndash; sociaal werker bij JES vzw, participatie van kinderen en jongeren in de publieke ruimte. Eerder samen met Jan de publicatie <em>Les filles (ne) tra&icirc;nent (pas)</em> (JES, 2023).</p>\n<p>Elke werkperiode wordt getoetst bij Loes Messens, expert in participatie van kinderen en jongeren met een beperking, en gevoed door inspraaktools van Kind &amp; Samenleving.</p>\n<h3>Planning</h3>\n<p>Voorjaar 2027 &ndash; werkperiode 1 (zes namiddagen)<br>Najaar 2027 &ndash; werkperiode 2 (vier namiddagen)<br>2027&ndash;2028 &ndash; uitwerking, productie en plaatsing<br>Tuinaanleg vanaf 2028, ten laatste 2029 &ndash; geen tijdsdruk op de Tekenbank zelf</p>\n<h3>Indicatieve verdeling</h3>\n<p class=\"note\">Binnen &euro; 40.000 incl. btw, strikt maximum; op basis van scenario B &ndash; evenwicht.</p>\n<table>\n<tr><td>Ontwerp en productie</td><td>&plusmn; &euro; 28.000</td></tr>\n<tr><td>Participatief traject (incl. materiaal)</td><td>&plusmn; &euro; 5.800</td></tr>\n<tr><td>Tekenbank (digitaal)</td><td>&plusmn; &euro; 2.000</td></tr>\n<tr><td>Keuring, werking, onvoorzien</td><td>&plusmn; &euro; 4.200</td></tr>\n</table>\n"}, {"label": "Bijlagen", "html": "\n<h2>Bijlagen</h2>\n<p>Gaan mee als bijlage bij de mail van 18/12, niet digitaal in deze applicatie:</p>\n<p>&ndash; <em>Les filles (ne) tra&icirc;nent (pas) &ndash; Gender en de Stad</em> (JES, 2023) &ndash; fysiek exemplaar apart bezorgd<br>&ndash; Portfolio Jan Duerinck: <b>janduerinck.be</b><br>&ndash; Cv en portfolio Gitte Van der Biest</p>\n"}];
@@ -3227,12 +3267,13 @@ function walkOut(p, obs, goal){
     const avail = Math.max(Math.min(deckTop, 10 + N * tallest + 8), deckTop - innerHeight * 0.3);
     const slot = (avail - 10) / N;
     if(tallest > slot){ cards.forEach(c=>{ c.tab.style.fontSize = '12px'; }); tallest = Math.max(...cards.map(c=>c.tab.offsetHeight)); }
-    const len = Math.max(tallest, slot) + 8;   // each tab lies a little over the one above it, like dividers
-    L = {pw: Math.min(460, W - 24 - 14), bd: 0};   // a closed page is all the way out of sight: only its tab shows
+    const step = Math.max(tallest, slot), len = step + 8;   // each tab lies a little over the one above it, like dividers
+    L.scrollMax = Math.max(0, 10 + N * step + 8 - deckTop); L.step = step; L.off = Math.min(L.off || 0, L.scrollMax);   // too many for the height: the column scrolls
+    L = {...L, pw: Math.min(460, W - 24 - 14), bd: 0};   // a closed page is all the way out of sight: only its tab shows
     cards.forEach(c=>{
       c.paper.style.width = L.pw + 'px';
       c.tab.style.height = len + 'px';
-      c.tab.style.top = (10 + c.i * Math.max(tallest, slot)) + 'px';
+      c.tab.style.top = (10 + c.i * step - (L.off || 0)) + 'px';
       setEdge(c, c.out ? Math.max(c.edge, L.bd) : L.bd);
     });
     restack();
@@ -3280,10 +3321,12 @@ function walkOut(p, obs, goal){
 
   // pull a page by its tab or by its edge: a tap on the tab opens or closes it; a drag follows and the page stays where you let go
   function grab(c, handle, tapToggles){
-    handle.addEventListener('pointerdown', e=>{ e.preventDefault(); e.stopPropagation(); handle.setPointerCapture(e.pointerId); dragging = {c, x: e.clientX, e0: c.edge, moved: false}; });
+    handle.addEventListener('pointerdown', e=>{ e.preventDefault(); e.stopPropagation(); handle.setPointerCapture(e.pointerId); dragging = {c, x: e.clientX, y: e.clientY, e0: c.edge, moved: false, vscroll: false}; });
     handle.addEventListener('pointermove', e=>{
       if(!dragging || dragging.c !== c) return;
-      const dx = e.clientX - dragging.x;
+      const dx = e.clientX - dragging.x, dy = e.clientY - dragging.y;
+      if(dragging.vscroll){ scrollTabs(dragging.y - e.clientY); dragging.y = e.clientY; return; }
+      if(!dragging.moved && tapToggles && L.scrollMax && Math.abs(dy) > 6 && Math.abs(dy) > Math.abs(dx)){ dragging.vscroll = true; dragging.moved = true; dragging.y = e.clientY; return; }
       if(!dragging.moved && Math.abs(dx) > 6){
         dragging.moved = true; c.hand.classList.remove('show'); enterReading();
         cards.forEach(o=>{ if(o !== c && o.out) closeCard(o, true); });
@@ -3294,12 +3337,21 @@ function walkOut(p, obs, goal){
     const end = ()=>{
       if(!dragging || dragging.c !== c) return; const d = dragging; dragging = null;
       if(!d.moved){ if(tapToggles){ c.out ? closeCard(c) : openCard(c); } return; }
+      if(d.vscroll) return;
       if(c.edge < L.bd + 30) closeCard(c);
       else { c.out = true; c.tab.setAttribute('aria-expanded', 'true'); }
     };
     handle.addEventListener('pointerup', end); handle.addEventListener('pointercancel', end);
   }
+  // the column of tabs scrolls with the wheel, or by dragging a tab up or down, when it is taller than the screen
+  function scrollTabs(dy){
+    if(!L.scrollMax) return false;
+    L.off = Math.max(0, Math.min(L.scrollMax, (L.off || 0) + dy));
+    cards.forEach(c=>{ c.tab.style.top = (10 + c.i * L.step - L.off) + 'px'; });
+    return true;
+  }
   cards.forEach(c=>{
+    c.tab.addEventListener('wheel', e=>{ if(scrollTabs(e.deltaY)) e.preventDefault(); }, {passive: false});
     grab(c, c.tab, true); grab(c, c.grip, false);
     c.tab.addEventListener('keydown', e=>{ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); c.out ? closeCard(c) : openCard(c); } });
   });
