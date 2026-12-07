@@ -396,14 +396,15 @@ body.kids #back{display:none}
 .bl-paper .bl-inner{width:100%;height:100%;overflow-y:auto;padding:calc(18px + env(safe-area-inset-top, 0px)) 26px calc(28px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px));line-height:1.5;font-size:14px;scrollbar-width:none}
 .bl-paper .bl-inner::-webkit-scrollbar{display:none}
 .bl-paper .bl-edge{position:absolute;right:0;top:0;bottom:0;width:14px;cursor:ew-resize;touch-action:none}
-.bl-tab{position:fixed;left:0;top:0;width:30px;padding:12px 0 12px 6px;border:1px solid var(--ink);border-left:0;border-radius:0 6px 6px 0;background:var(--paper);color:var(--ink);font:14px/22px var(--font);writing-mode:vertical-rl;white-space:nowrap;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;justify-content:flex-start;align-items:center;will-change:transform}
+.bl-tab{position:fixed;left:0;top:0;width:24px;padding:12px 0;border:1px solid var(--ink);border-left:0;border-radius:0 6px 6px 0;background:var(--paper);color:var(--ink);font:14px/22px var(--font);writing-mode:vertical-rl;white-space:nowrap;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;justify-content:flex-start;align-items:center;will-change:transform}
 .bl-tab{transition:translate .2s ease-out}
+.bl-tab::before{content:"";position:absolute;top:0;bottom:0;left:-7px;width:7px;background:var(--paper)}   /* paper without a border behind the tab's left side: covers the screen edge when the tab peeks out, invisible on an open page */
 .bl-tab:active{cursor:grabbing}
-@media (hover:hover){ .bl-tab:not([aria-expanded="true"]):hover{translate:4px 0} }   /* a light peek: the tab slides out a little; its hidden 6 px keep the edge covered */
+@media (hover:hover){ .bl-tab:not([aria-expanded="true"]):hover{translate:4px 0} }   /* a light peek: the tab slides out a little; its paper behind keeps the edge covered */
 .bl-paper.bl-anim{transition:transform .3s cubic-bezier(.4,.5,.2,1)}
 .bl-tab.bl-anim{transition:transform .3s cubic-bezier(.4,.5,.2,1),translate .2s ease-out}
 .bl-paper h2{font-size:19px;margin:2px 0 10px;font-weight:700;line-height:1.25}
-.bl-paper h3{font-size:12px;margin:18px 0 6px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);font-weight:700}
+.bl-paper h3{font-size:12px;margin:18px 0 6px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink);font-weight:700}
 .bl-paper p{margin:0 0 10px}
 .bl-paper p.sub{color:var(--mute);margin-top:-6px}
 .bl-paper p.note{color:var(--mute);border-left:2px solid var(--rule);padding-left:10px;font-size:13px}
@@ -418,7 +419,7 @@ body.kids #back{display:none}
 .bl-ref.on{background:color-mix(in srgb, var(--g) 14%, transparent)}
 .bl-t-opst{--g:var(--red)} .bl-t-fam{--g:var(--blue)} .bl-t-mat{--g:var(--orange)} .bl-t-omg{--g:var(--green)} .bl-t-pub{--g:var(--purple)} .bl-t-cam{--g:var(--deep)}
 /* the hint: a grabbing hand on the tab, riding along as the page slides back to half and out again */
-.bl-hand{position:absolute;width:22px;height:22px;left:7px;pointer-events:none;opacity:0;transition:opacity .25s;writing-mode:horizontal-tb}
+.bl-hand{position:absolute;width:22px;height:22px;left:1px;pointer-events:none;opacity:0;transition:opacity .25s;writing-mode:horizontal-tb}
 .bl-hand.show{opacity:1;animation:bl-blink .8s ease-in-out infinite}
 @keyframes bl-blink{50%{opacity:.35}}
 .bl-hand svg{width:100%;height:100%;display:block}
@@ -3284,7 +3285,7 @@ function walkOut(p, obs, goal){
   function setEdge(c, x){
     c.edge = Math.max(L.bd, Math.min(L.pw, x));
     c.paper.style.transform = 'translateX(' + (c.edge - L.pw) + 'px)';
-    c.tab.style.transform = 'translateX(' + (c.edge - 7) + 'px)';   // 1 px over the page's edge (plus its 6 hidden px): the tab runs into the page
+    c.tab.style.transform = 'translateX(' + (c.edge - 1) + 'px)';   // 1 px over the page's edge: the tab runs into the page
   }
   function restack(){
     cards.forEach(c=>{ const up = c === outCard;
