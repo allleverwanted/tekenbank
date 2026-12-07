@@ -3365,11 +3365,20 @@ function walkOut(p, obs, goal){
     c.tab.addEventListener('keydown', e=>{ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); c.out ? closeCard(c) : openCard(c); } });
   });
   addEventListener('keydown', e=>{ if(e.key === 'Escape' && outCard && outCard.out) closeCard(outCard); });
-  // a click beside the page closes it
+  // clicking beside the page closes it only when repeated: three short clicks within 2 s.
+  // One click, or dragging to orbit the model, leaves the page open (also half open); two would be the app's own double-click.
+  let bes = null, besN = 0, besT = 0;
   document.addEventListener('pointerdown', e=>{
+    bes = null;
     if(!outCard || !outCard.out || dragging) return;
     if(e.target.closest && e.target.closest('.bl-paper, .bl-tab, #gate')) return;
-    closeCard(outCard);
+    bes = {x: e.clientX, y: e.clientY, t: performance.now()};
+  }, true);
+  document.addEventListener('pointerup', e=>{
+    if(!bes || !outCard || !outCard.out) return; const b = bes; bes = null; const now = performance.now();
+    if(Math.hypot(e.clientX - b.x, e.clientY - b.y) > 6 || now - b.t > 400) return;   // a drag (orbit), not a click
+    besN = now - besT < 2000 ? besN + 1 : 1; besT = now;
+    if(besN >= 3){ besN = 0; closeCard(outCard); }
   }, true);
   deck.addEventListener('click', e=>{
     const a = e.target.closest('.bl-ref'); if(!a) return;
