@@ -1373,7 +1373,12 @@ function alignRotQ(m){
 let animT = 1; const ease = t => t<.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
 const ARR_NAMES = {uitgesloten:'uitgesloten — groep en enkelingen', rij:'op een rij — schrift', verspreid:'verspreid — verhaal', hoop:'op een hoop — nest', kring:'kring om de boom — ontmoeting', tegenover:'twee tegenover — gesprek', paar:'paren — samen / apart'};
 function layout(instant, reframe=false){
-  placeTargets(); buildSupports();
+  placeTargets();
+  // on a phone the forms stand a tenth closer together, so they stay large in the small picture (not the ring round the tree, nor the heap)
+  if(matchMedia('(max-width:760px), (max-height:500px) and (pointer:coarse)').matches && state.arr !== 'kring' && state.arr !== 'hoop' && items.length > 1){
+    const c = new THREE.Vector3(); items.forEach(m=>c.add(m.target.pos)); c.divideScalar(items.length);
+    items.forEach(m=>{ m.target.pos.x = c.x + (m.target.pos.x - c.x)*0.9; m.target.pos.z = c.z + (m.target.pos.z - c.z)*0.9; }); }
+  buildSupports();
   const keep = TREE_R + 0.8;
   items.forEach(m=>{
     m.start = {pos:m.mesh.position.clone(), rot:m.mesh.rotation.clone()}; m.mesh.rotation.order = 'YXZ';
@@ -1450,6 +1455,12 @@ function frame(instant, fit=false, mode=''){
   else if(fit || curDist < 1e-3){ const hz = state.treeOn ? new THREE.Vector3(tgt.x - TREE_P.x, 0, tgt.z - TREE_P.z) : new THREE.Vector3(0.62, 0, 0.78); if(hz.lengthSq() < 1e-4) hz.set(0, 0, 1); hz.normalize(); hz.applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.6);   /* a little from the side: the row of forms runs into the picture and the tree stands to the right */ tgt.y = Math.max(tgt.y, 1.3); pos = tgt.clone().add(new THREE.Vector3(hz.x, 0.2, hz.z).normalize().multiplyScalar(dist)); }
   else pos = tgt.clone().add(curOff);
   if(state.treeOn){ const tc = new THREE.Vector3(TREE_P.x, 6, TREE_P.z); const away = pos.clone().sub(tgt).normalize(); for(let k=0;k<80 && pos.distanceTo(tc) < 4.6; k++) pos.add(away.clone().multiplyScalar(0.3)); }
+  // on a phone the linde must not stand between the camera and the forms: turn round the forms until the view is clear
+  if(state.treeOn && !state.top && matchMedia('(max-width:760px), (max-height:500px) and (pointer:coarse)').matches){
+    const blocked = p => { for(let s=0.08; s<0.97; s+=0.04){ const q = p.clone().lerp(tgt, s), dx = q.x - TREE_P.x, dz = q.z - TREE_P.z, dy = q.y - 6.5;
+      if((dx*dx + dz*dz)/21 + dy*dy/28 < 1 || (dx*dx + dz*dz < 0.4 && q.y < 2.6)) return true; } return false; };
+    if(blocked(pos)){ const off0 = pos.clone().sub(tgt), up = new THREE.Vector3(0, 1, 0);
+      for(let k=1; k<=12; k++){ const a = Math.ceil(k/2)*0.26*(k%2 ? 1 : -1), cand = tgt.clone().add(off0.clone().applyAxisAngle(up, a)); if(!blocked(cand)){ pos = cand; break; } } } }
   if(pos.y < 0.3) pos.y = 0.3;
   if(!state.top){ const fl = THREE.MathUtils.clamp(0.3 + (pos.distanceTo(tgt) - 2)*0.2, 0.3, 1.1); if(pos.y < fl){ const dy = fl - pos.y; pos.y += dy; tgt.y += dy; } }   // land above the eye-level floor, so it never has to jump afterwards
   controls.enableDamping = false; controls.update(); controls.enableDamping = true;   // drop leftover inertia so it cannot fight the camera move
