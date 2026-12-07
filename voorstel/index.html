@@ -380,7 +380,7 @@ body:not(.kids) #view>#play{right:max(8px, env(safe-area-inset-right, 0px));left
 body:not(.kids) #view>#back{right:calc(max(8px, env(safe-area-inset-right, 0px)) + clamp(40px, 9vw, 56px) + 4px);left:auto}
 body:not(.kids) #view>#play svg,body:not(.kids) #view>#back svg{width:78%;height:78%}
 body:not(.kids) #view>#play.on{color:var(--red)}
-body:not(.kids) #view>#home{position:absolute;z-index:7;top:30%;left:50%;right:auto;translate:-50% -50%;margin:0;padding:0;width:auto;height:auto;border:0;border-radius:0;background:none!important;
+body:not(.kids) #view>#home{position:absolute;z-index:5;top:30%;left:50%;right:auto;translate:-50% -50%;margin:0;padding:0;width:auto;height:auto;border:0;border-radius:0;background:none!important;
   -webkit-backdrop-filter:none;backdrop-filter:none;font:400 clamp(18px, 3.6vw, 26px)/1 var(--font);color:var(--ink);white-space:nowrap;cursor:pointer}
 body:not(.kids) #view>#home::before{content:"("} body:not(.kids) #view>#home::after{content:")"}
 #back{opacity:0;pointer-events:none;transition:opacity .35s ease-out}
@@ -3209,6 +3209,16 @@ function walkOut(p, obs, goal){
     back.classList.toggle('on', hist.length > 0);
   });
   setInterval(tick, 600); tick();
+})();
+
+// centreer rides with the picture: when the scene is shifted (a phone sheet coming up), the word moves with it
+(function(){
+  let last = null;
+  (function follow(){
+    const h = document.getElementById('home'), y = (typeof vOff !== 'undefined' && vOff && vOff.y) || 0;
+    if(h && y !== last){ h.style.translate = '-50% calc(-50% - ' + y + 'px)'; last = y; }
+    requestAnimationFrame(follow);
+  })();
 })();
 
 // ===================== indieningsversie: bladlaag =====================
