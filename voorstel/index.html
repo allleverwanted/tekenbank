@@ -20,8 +20,8 @@
   <div class="err" id="gateErr"></div>
 </div>
 
-<div id="bladscrim"></div>
 <div id="bladpage">
+  <div id="bladgrip"></div>
   <header><span>Tekenbank &ndash; voorstel</span><div class="nav"><button id="bladClose">sluiten</button></div></header>
   <div class="content" id="bladContent"></div>
 </div>
@@ -375,17 +375,20 @@
 #gate button{font:14px var(--font);padding:10px 14px;border:0;border-left:1px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer}
 #gate .err{color:var(--red);font-size:12px;min-height:14px}
 
-#bladstack{position:fixed;left:12px;bottom:12px;z-index:400;display:flex;flex-direction:column-reverse;gap:6px;font-family:var(--font)}
-#bladstack button.tab{all:unset;cursor:pointer;display:block;width:30px;height:30px;line-height:30px;text-align:center;font-size:11px;background:var(--paper);color:var(--ink);border:1px solid var(--ink);box-sizing:border-box}
-#bladstack button.tab:hover,#bladstack button.tab.open{background:var(--ink);color:var(--paper)}
+#bladstack{position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:400;display:flex;flex-direction:column;font-family:var(--font);pointer-events:none}
+#bladstack button.tab{all:unset;pointer-events:auto;cursor:pointer;box-sizing:border-box;writing-mode:vertical-rl;white-space:nowrap;padding:12px 7px;font-size:12px;letter-spacing:.02em;background:var(--paper);color:var(--ink);border:1px solid var(--ink);border-left:0;border-radius:0 6px 6px 0;margin-top:-1px;transition:background .18s ease-out,color .18s ease-out}
+#bladstack button.tab span.nr{font-weight:700;margin-bottom:6px;display:inline-block}
+@media (hover:hover){ #bladstack button.tab:hover{background:var(--hover)} }
+#bladstack button.tab.open{background:var(--ink);color:var(--paper)}
 
-#bladpage{position:fixed;left:0;top:0;bottom:0;width:min(440px,92vw);z-index:450;background:var(--paper);color:var(--ink);border-right:1px solid var(--ink);box-shadow:0 0 40px rgba(0,0,0,.18);transform:translateX(-102%);transition:transform .35s ease;display:flex;flex-direction:column;font-family:var(--font)}
-#bladpage.open{transform:translateX(0)}
-#bladpage header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--rule)}
+#bladpage{position:fixed;right:0;top:0;bottom:0;width:0;z-index:450;background:var(--paper);color:var(--ink);border-left:1px solid var(--ink);box-shadow:0 0 40px rgba(0,0,0,.18);overflow:hidden;display:flex;flex-direction:column;font-family:var(--font);transition:width .35s cubic-bezier(.3,.7,.2,1)}
+#bladpage.dragging{transition:none}
+#bladgrip{position:absolute;left:-7px;top:0;bottom:0;width:14px;cursor:ew-resize;z-index:451;touch-action:none}
+#bladpage header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--rule);width:min(440px,70vw)}
 #bladpage header .nav{display:flex;gap:4px}
 #bladpage header button{all:unset;cursor:pointer;font:12px var(--font);padding:6px 9px;border:1px solid var(--ink)}
 #bladpage header button:hover{background:var(--ink);color:var(--paper)}
-#bladpage .content{overflow:auto;padding:18px 20px 28px;line-height:1.5;font-size:14px}
+#bladpage .content{overflow:auto;padding:18px 20px 28px;line-height:1.5;font-size:14px;width:min(440px,70vw);box-sizing:border-box}
 #bladpage .content h2{font-size:19px;margin:4px 0 10px}
 #bladpage .content h3{font-size:14px;margin:18px 0 6px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
 #bladpage .content p.sub{color:var(--mute);margin-top:-6px}
@@ -400,10 +403,11 @@
 #bladpage .content table.budget{border-collapse:collapse;width:100%;margin-top:8px}
 #bladpage .content table.budget td{border-bottom:1px solid var(--rule);padding:5px 0;font-size:13px}
 #bladpage .content table.budget td:last-child{text-align:right;font-variant-numeric:tabular-nums}
-#bladpage .content span.ref{text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px;cursor:pointer}
+#bladpage .content span.ref{text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px;cursor:pointer;font-weight:500}
 #bladpage .content span.ref:hover{background:var(--hover)}
-#bladscrim{position:fixed;inset:0;z-index:440;background:rgba(0,0,0,.12);opacity:0;pointer-events:none;transition:opacity .35s ease}
-#bladscrim.open{opacity:1;pointer-events:auto}
+#bladpage .content span.ref.z-linde{color:var(--red)}
+#bladpage .content span.ref.z-pad{color:var(--blue)}
+#bladpage .content span.ref.z-boomgaard{color:var(--green)}
 
 </style>
 
@@ -3153,14 +3157,19 @@ function walkOut(p, obs, goal){
 
 // ===================== indieningsversie: bladlaag =====================
 (function(){
-  const SHEETS = [{"id": "00", "label": "Abstract", "html": "\n<h2>Tekenbank</h2>\n<p class=\"sub\">Kunstintegratie MPC Terbank &ndash; &ldquo;een warm nest&rdquo;</p>\n<p><em>Tekenbank</em> is een familie van verankerde stalen lussen, afgeleid van een eenvoudige draadpuzzel. Dezelfde vormen lezen als schrift op een rij, als verhaal verspreid, of als nest op een hoop: betekenis zit niet in het ding, maar in hoe het bij elkaar staat. Jongeren uit de leefgroepen die naar de nieuwbouw verhuizen geven mee vorm aan het werk en verkennen zo hun nieuwe nest, in twee werkperiodes onder begeleiding van Gitte Van der Biest (JES vzw) en Jan Duerinck.</p>\n"}, {"id": "01", "label": "Visie", "html": "\n<h2>Een nest is een hoop lijnen. Wat is dan een tekening?</h2>\n<p>Een nest is gemaakt van lijnen: takjes, sprieten en draden die in elkaar haken tot er een kommetje ontstaat. Niemand heeft het getekend, toch lezen we het meteen. Het is dicht gevlochten en zit liever hoog dan op de grond: zichtbaar verscholen. Het beschermt zonder helemaal toe te zijn. Een jonge vogel kijkt naar buiten, en wie van buiten kijkt, ziet het nest.</p>\n<p>In de themavraag zit dezelfde spanning: een warme plek moet beschutten, maar mag niets verstoppen. We lezen &ldquo;een warm nest&rdquo; daarom niet als een beeld om na te bootsen, maar als een vraag naar vorm: welke eigenschappen heeft een plek die als thuis aanvoelt, en hoe bouwen lijnen, vormen, kleuren en composities mee aan die betekenis?</p>\n<h3>Tekens die je kan vastnemen</h3>\n<p>Mijn praktijk vertrekt van de kleine eenheden van beeldtaal: tekens. Beeldtaal werkt zoals taal: er zijn tekens, en er is een grammatica die ze samen iets laat zeggen. Een speld, een lus, een licht, een weerspiegeling: alledaagse dingen die we lezen zonder erbij na te denken. Ik manipuleer (vergroot, giet, buig en verplaats) ze, en bekijk wat er dan met hun betekenis gebeurt &ndash; zoals de splitpen die ik bouwde in STUK van meer dan drie meter lang (2021).</p>\n<p>Voor Terbank vertrek ik van een bescheiden voorwerp: de eenvoudige draadpuzzel, twee of drie gebogen lussen, en een eventueel staafje, die in elkaar haken. Het is een open vorm met &eacute;&eacute;n oplossing en meerdere beginpunten. Je lost hem op met je ogen of met je handen, alleen of samen, of je laat hem gewoon liggen.</p>\n<h3>Een familie van lussen</h3>\n<p><em>Tekenbank</em> wordt een familie van verankerde lussen in gebogen stalen buis. Wat de familie vertelt, hangt af van hoe ze samen staat: <span class=\"ref\" data-ps=\"0-0-0-0-8-1-83pclw-2s-1f-1m-2g-21-0-7tesq-0-0-1-9m-1-0-5-aqsx-aqfj-arcw-aprw-aq1x-apry\">op een rij</span> lezen ze als schrift, verspreid vormen ze een verhaal, <span class=\"ref\" data-ps=\"2-0-0-0-5-2-83pclw-2s-1o-p-12-21-0-7tesq-0-0-8-ai-3-0-d-aqbh-apvy-aq94-apqg-apxk-apsd\">op een hoop</span> verdwijnen de afzonderlijke vormen en ontstaat een kluwen: een nest.</p>\n<h3>Mee leren kijken</h3>\n<p>We werken met jongeren uit de leefgroepen die naar de nieuwbouw verhuizen. Dat gebeurt met de handen, in twee werkperiodes. In <b>werkperiode 1</b> (zes namiddagen, voorjaar 2027) verkennen we telkens &eacute;&eacute;n aspect en leggen we opstellingen vast in korte stop-motionfilmpjes. In <b>werkperiode 2</b> (vier namiddagen, najaar 2027) maken de deelnemers kennis met het ontwerp zelf. Elke werkperiode wordt getoetst bij Loes Messens en gevoed door inspraaktools van Kind &amp; Samenleving.</p>\n<h3>Wij</h3>\n<p><b>Jan</b>: Als kind ging ik mee op de kampen die mijn ouders als begeleiders organiseerden voor volwassenen met een beperking.</p>\n<p><b>Gitte</b>: Ik studeerde sociaal werk en culturele studies en betrek al zeven jaar kinderen en jongeren bij het ontwerp van de publieke ruimte in Brussel.</p>\n"}, {"id": "02", "label": "Concept", "html": "\n<h2>Concept</h2>\n<p class=\"note\">De zones zelf (linde, pad, boomgaard) liggen vast; de concrete invulling per zone &ndash; welke vorm, hoeveel elementen, de precieze schaal &ndash; is op dit moment nog <b>suggestief</b>: een illustratie van hoe het werk kan werken, geen vastgelegd ontwerp.</p>\n<p><em>Tekenbank</em> wordt een familie van verankerde lussen in gebogen stalen buis (verzinkt of gepoedercoat), afgeleid van de eenvoudige draadpuzzel: &eacute;&eacute;n oplossing, meerdere beginpunten, op eigen tempo te spelen, alleen of samen. Geen losse onderdelen.</p>\n<p>Dezelfde familie krijgt op de site drie zones, elk met een eigen lezing. Onderstaande invulling is een voorbeeld, niet de definitieve verdeling:</p>\n<ul class=\"zones\">\n<li><span class=\"dot z-linde\"></span><b>Bij de linde</b> staat een dichte groep lussen <span class=\"ref\" data-ps=\"2-0-0-0-5-2-83pclw-2s-1o-p-12-21-0-7tesq-0-0-8-ai-3-0-d-aqbh-apvy-aq94-apqg-apxk-apsd\">op een hoop</span>: de vormen worden een kluwen, een nest. Dit is meteen de ontmoetingsplek &ndash; samen zitten, praten, rusten.</li>\n<li><span class=\"dot z-pad\"></span><b>Langs het pad</b> staat een reeks <span class=\"ref\" data-ps=\"0-0-0-0-8-1-83pclw-2s-1f-1m-2g-21-0-7tesq-0-0-1-9m-1-0-5-aqsx-aqfj-arcw-aprw-aq1x-apry\">op een rij</span>: de vormen lezen als schrift. Hier loop en lees je.</li>\n<li><span class=\"dot z-boomgaard\"></span><b>In de boomgaard</b> staan enkele losse elementen verspreid &ndash; <i>(nog geen preset)</i>: een verhaal, een veld waar het oog tussen de dingen beweegt. Hier zoek je, speel je, of ben je even apart.</li>\n</ul>\n<p>Er komen twee maten, eveneens indicatief: klein (&plusmn; 0,7 &times; 1,4 m, buis &Oslash; 60 mm), op handhoogte en zittend te bespelen, en groot (&plusmn; 1 &times; 2,1 m, buis &Oslash; 90 mm), staand. Het aantal elementen ligt nog niet vast (ruw: 6 &agrave; 12). Elk element wordt van bij het ontwerp getoetst aan EN 1176.</p>\n<p>Kleur maakt de zones herkenbaar: &eacute;&eacute;n duidelijke kleur per zone, in plaats van subtiele tinten &ndash; de sculpturen werken zo ook als bewegwijzering op de site.</p>\n<p>Thema en opdracht komen hier samen: &eacute;&eacute;n werk met meerdere zones beantwoordt zowel de vraag naar een speelelement als naar een ontmoetingsplek, zonder apart grondwerk.</p>\n"}, {"id": "03", "label": "Participatie", "html": "\n<h2>Het traject</h2>\n<p>Via het participatief luik begeleiden we de deelnemers bij hun verhuis naar een nieuw warm nest. In twee werkperiodes geven deelnemers mee vorm aan het kunstwerk en verkennen ze de locatie van hun nieuw nest, zodat zowel het werk als de plek van hen wordt.</p>\n<h3>Deelnemers en werkwijze</h3>\n<p>We richten ons op de leefgroepen die naar de nieuwbouw verhuizen, eventueel aangevuld met de nu al aanwezige oudste groep. We werken steeds met &plusmn; 6 deelnemers plus begeleiding. Aantal, leeftijden en samenstelling bepalen we samen met de verantwoordelijke begeleiders: de doelgroep is de grens. Het werk is van de kunstenaar; opstelling, kleur en vormentaal dragen de sporen van de groep.</p>\n<h3>Werkperiode 1: inspraak en co-creatie</h3>\n<p>In 6 namiddagen (telkens 20&rsquo; doen, 40&rsquo; maken, 20&rsquo; terugkijken) ontwerpen we samen de sporen die in het kunstwerk worden ge&iuml;mplementeerd. Centraal staat wat de deelnemers maken, vertellen en dromen.</p>\n<h3>Werkperiode 2: eigenaarschap cre&euml;ren</h3>\n<p>Een fysieke ingreep zonder gedragenheid bij gebruikers en begeleiders levert frictie op. In 4 namiddagen maken de deelnemers kennis met het ontwerp. Wat prikkelt hen, waar haken ze af, in hoeverre herkennen ze hun sporen?</p>\n<h3>Op maat en met expertise</h3>\n<p>Naast de specifieke expertise van Gitte wordt er voor elke werkperiode ook feedback gegeven door Loes Messens, expert in participatie van kinderen en jongeren met een beperking. We gebruiken literatuur en inspraaktools van Kind &amp; Samenleving.</p>\n"}, {"id": "04", "label": "Team &amp; raming", "html": "\n<h2>Team</h2>\n<ul class=\"plain\">\n<li><b>Jan Duerinck</b> &ndash; beeldend kunstenaar en vormgever, co&ouml;rdinator Spatial Computing Lab (LUCA School of Arts). Daar komt het technische luik vandaan: 3D-scans, 3D-modellen en de applicatie <em>Tekenbank (digitaal)</em>.</li>\n<li><b>Gitte Van der Biest</b> &ndash; sociaal werker bij JES vzw, participatie van kinderen en jongeren in de publieke ruimte. Eerder samen met Jan de publicatie <em>Les filles (ne) tra&icirc;nent (pas)</em> (JES, 2023).</li>\n<li>Elke werkperiode wordt getoetst bij Loes Messens, expert in participatie van kinderen en jongeren met een beperking, en gevoed door inspraaktools van Kind &amp; Samenleving.</li>\n</ul>\n<h3>Planning</h3>\n<ul class=\"plain\">\n<li>Voorjaar 2027 &ndash; werkperiode 1 (zes namiddagen)</li>\n<li>Najaar 2027 &ndash; werkperiode 2 (vier namiddagen)</li>\n<li>2027&ndash;2028 &ndash; uitwerking, productie en plaatsing</li>\n<li>Tuinaanleg vanaf 2028, ten laatste 2029 &ndash; geen tijdsdruk op de Tekenbank zelf</li>\n</ul>\n<h3>Indicatieve verdeling</h3>\n<p class=\"note\">Binnen &euro; 40.000 incl. btw, strikt maximum; op basis van scenario B &ndash; evenwicht.</p>\n<table class=\"budget\">\n<tr><td>Ontwerp en productie</td><td>&plusmn; &euro; 28.000</td></tr>\n<tr><td>Participatief traject (incl. materiaal)</td><td>&plusmn; &euro; 5.800</td></tr>\n<tr><td>Tekenbank (digitaal)</td><td>&plusmn; &euro; 2.000</td></tr>\n<tr><td>Keuring, werking, onvoorzien</td><td>&plusmn; &euro; 4.200</td></tr>\n</table>\n"}, {"id": "05", "label": "Bijlagen", "html": "\n<h2>Bijlagen</h2>\n<p>Gaan mee als bijlage bij de mail van 18/12, niet digitaal in deze applicatie:</p>\n<ul class=\"plain\">\n<li><em>Les filles (ne) tra&icirc;nent (pas) &ndash; Gender en de Stad</em> (JES, 2023) &ndash; fysiek exemplaar apart bezorgd.</li>\n<li>Portfolio Jan Duerinck: <b>janduerinck.be</b></li>\n<li>Gittes cv en portfolio</li>\n</ul>\n"}];
-  const stack = document.getElementById('bladstack'), page = document.getElementById('bladpage'), scrim = document.getElementById('bladscrim'), content = document.getElementById('bladContent');
-  let openId = null, readingMode = false, savedAuto = null, returnEnv = 'bewolkt', returnShade = null, returnMat = null, returnOw = null;
+  const SHEETS = [{"id": "00", "label": "Abstract", "html": "\n<h2>Tekenbank</h2>\n<p class=\"sub\">Kunstintegratie MPC Terbank &ndash; &ldquo;een warm nest&rdquo;</p>\n<p><em>Tekenbank</em> is een familie van verankerde stalen lussen, afgeleid van een eenvoudige draadpuzzel. Dezelfde vormen lezen als schrift op een rij, als verhaal verspreid, of als nest op een hoop: betekenis zit niet in het ding, maar in hoe het bij elkaar staat. Jongeren uit de leefgroepen die naar de nieuwbouw verhuizen geven mee vorm aan het werk en verkennen zo hun nieuwe nest, in twee werkperiodes onder begeleiding van Gitte Van der Biest (JES vzw) en Jan Duerinck.</p>\n"}, {"id": "01", "label": "Visie", "html": "\n<h2>Een nest is een hoop lijnen. Wat is dan een tekening?</h2>\n<p>Een nest is gemaakt van lijnen: takjes, sprieten en draden die in elkaar haken tot er een kommetje ontstaat. Niemand heeft het getekend, toch lezen we het meteen. Het is dicht gevlochten en zit liever hoog dan op de grond: zichtbaar verscholen. Het beschermt zonder helemaal toe te zijn. Een jonge vogel kijkt naar buiten, en wie van buiten kijkt, ziet het nest.</p>\n<p>In de themavraag zit dezelfde spanning: een warme plek moet beschutten, maar mag niets verstoppen. We lezen &ldquo;een warm nest&rdquo; daarom niet als een beeld om na te bootsen, maar als een vraag naar vorm: welke eigenschappen heeft een plek die als thuis aanvoelt, en hoe bouwen lijnen, vormen, kleuren en composities mee aan die betekenis?</p>\n<h3>Tekens die je kan vastnemen</h3>\n<p>Mijn praktijk vertrekt van de kleine eenheden van beeldtaal: tekens. Beeldtaal werkt zoals taal: er zijn tekens, en er is een grammatica die ze samen iets laat zeggen. Een speld, een lus, een licht, een weerspiegeling: alledaagse dingen die we lezen zonder erbij na te denken. Ik manipuleer (vergroot, giet, buig en verplaats) ze, en bekijk wat er dan met hun betekenis gebeurt &ndash; zoals de splitpen die ik bouwde in STUK van meer dan drie meter lang (2021).</p>\n<p>Voor Terbank vertrek ik van een bescheiden voorwerp: de eenvoudige draadpuzzel, twee of drie gebogen lussen, en een eventueel staafje, die in elkaar haken. Het is een open vorm met &eacute;&eacute;n oplossing en meerdere beginpunten. Je lost hem op met je ogen of met je handen, alleen of samen, of je laat hem gewoon liggen.</p>\n<h3>Een familie van lussen</h3>\n<p><em>Tekenbank</em> wordt een familie van verankerde lussen in gebogen stalen buis. Wat de familie vertelt, hangt af van hoe ze samen staat: <span class=\"ref z-pad\" data-ps=\"0-0-0-0-8-1-83pclw-2s-1f-1m-2g-21-0-7tesq-0-0-1-9m-1-0-5-aqsx-aqfj-arcw-aprw-aq1x-apry\">op een rij</span> lezen ze als schrift, verspreid vormen ze een verhaal, <span class=\"ref z-linde\" data-ps=\"2-0-0-0-5-2-83pclw-2s-1o-p-12-21-0-7tesq-0-0-8-ai-3-0-d-aqbh-apvy-aq94-apqg-apxk-apsd\">op een hoop</span> verdwijnen de afzonderlijke vormen en ontstaat een kluwen: een nest.</p>\n<h3>Mee leren kijken</h3>\n<p>We werken met jongeren uit de leefgroepen die naar de nieuwbouw verhuizen. Dat gebeurt met de handen, in twee werkperiodes. In <b>werkperiode 1</b> (zes namiddagen, voorjaar 2027) verkennen we telkens &eacute;&eacute;n aspect en leggen we opstellingen vast in korte stop-motionfilmpjes. In <b>werkperiode 2</b> (vier namiddagen, najaar 2027) maken de deelnemers kennis met het ontwerp zelf. Elke werkperiode wordt getoetst bij Loes Messens en gevoed door inspraaktools van Kind &amp; Samenleving.</p>\n<h3>Wij</h3>\n<p><b>Jan</b>: Als kind ging ik mee op de kampen die mijn ouders als begeleiders organiseerden voor volwassenen met een beperking.</p>\n<p><b>Gitte</b>: Ik studeerde sociaal werk en culturele studies en betrek al zeven jaar kinderen en jongeren bij het ontwerp van de publieke ruimte in Brussel.</p>\n"}, {"id": "02", "label": "Concept", "html": "\n<h2>Concept</h2>\n<p class=\"note\">De zones zelf (linde, pad, boomgaard) liggen vast; de concrete invulling per zone &ndash; welke vorm, hoeveel elementen, de precieze schaal &ndash; is op dit moment nog <b>suggestief</b>: een illustratie van hoe het werk kan werken, geen vastgelegd ontwerp.</p>\n<p><em>Tekenbank</em> wordt een familie van verankerde lussen in gebogen stalen buis (verzinkt of gepoedercoat), afgeleid van de eenvoudige draadpuzzel: &eacute;&eacute;n oplossing, meerdere beginpunten, op eigen tempo te spelen, alleen of samen. Geen losse onderdelen.</p>\n<p>Dezelfde familie krijgt op de site drie zones, elk met een eigen lezing. Onderstaande invulling is een voorbeeld, niet de definitieve verdeling:</p>\n<ul class=\"zones\">\n<li><span class=\"dot z-linde\"></span><b>Bij de linde</b> staat een dichte groep lussen <span class=\"ref z-linde\" data-ps=\"2-0-0-0-5-2-83pclw-2s-1o-p-12-21-0-7tesq-0-0-8-ai-3-0-d-aqbh-apvy-aq94-apqg-apxk-apsd\">op een hoop</span>: de vormen worden een kluwen, een nest. Dit is meteen de ontmoetingsplek &ndash; samen zitten, praten, rusten.</li>\n<li><span class=\"dot z-pad\"></span><b>Langs het pad</b> staat een reeks <span class=\"ref z-pad\" data-ps=\"0-0-0-0-8-1-83pclw-2s-1f-1m-2g-21-0-7tesq-0-0-1-9m-1-0-5-aqsx-aqfj-arcw-aprw-aq1x-apry\">op een rij</span>: de vormen lezen als schrift. Hier loop en lees je.</li>\n<li><span class=\"dot z-boomgaard\"></span><b>In de boomgaard</b> staan enkele losse elementen verspreid &ndash; <i>(nog geen preset)</i>: een verhaal, een veld waar het oog tussen de dingen beweegt. Hier zoek je, speel je, of ben je even apart.</li>\n</ul>\n<p>Er komen twee maten, eveneens indicatief: klein (&plusmn; 0,7 &times; 1,4 m, buis &Oslash; 60 mm), op handhoogte en zittend te bespelen, en groot (&plusmn; 1 &times; 2,1 m, buis &Oslash; 90 mm), staand. Het aantal elementen ligt nog niet vast (ruw: 6 &agrave; 12). Elk element wordt van bij het ontwerp getoetst aan EN 1176.</p>\n<p>Kleur maakt de zones herkenbaar: &eacute;&eacute;n duidelijke kleur per zone, in plaats van subtiele tinten &ndash; de sculpturen werken zo ook als bewegwijzering op de site.</p>\n<p>Thema en opdracht komen hier samen: &eacute;&eacute;n werk met meerdere zones beantwoordt zowel de vraag naar een speelelement als naar een ontmoetingsplek, zonder apart grondwerk.</p>\n"}, {"id": "03", "label": "Participatie", "html": "\n<h2>Het traject</h2>\n<p>Via het participatief luik begeleiden we de deelnemers bij hun verhuis naar een nieuw warm nest. In twee werkperiodes geven deelnemers mee vorm aan het kunstwerk en verkennen ze de locatie van hun nieuw nest, zodat zowel het werk als de plek van hen wordt.</p>\n<h3>Deelnemers en werkwijze</h3>\n<p>We richten ons op de leefgroepen die naar de nieuwbouw verhuizen, eventueel aangevuld met de nu al aanwezige oudste groep. We werken steeds met &plusmn; 6 deelnemers plus begeleiding. Aantal, leeftijden en samenstelling bepalen we samen met de verantwoordelijke begeleiders: de doelgroep is de grens. Het werk is van de kunstenaar; opstelling, kleur en vormentaal dragen de sporen van de groep.</p>\n<h3>Werkperiode 1: inspraak en co-creatie</h3>\n<p>In 6 namiddagen (telkens 20&rsquo; doen, 40&rsquo; maken, 20&rsquo; terugkijken) ontwerpen we samen de sporen die in het kunstwerk worden ge&iuml;mplementeerd. Centraal staat wat de deelnemers maken, vertellen en dromen.</p>\n<h3>Werkperiode 2: eigenaarschap cre&euml;ren</h3>\n<p>Een fysieke ingreep zonder gedragenheid bij gebruikers en begeleiders levert frictie op. In 4 namiddagen maken de deelnemers kennis met het ontwerp. Wat prikkelt hen, waar haken ze af, in hoeverre herkennen ze hun sporen?</p>\n<h3>Op maat en met expertise</h3>\n<p>Naast de specifieke expertise van Gitte wordt er voor elke werkperiode ook feedback gegeven door Loes Messens, expert in participatie van kinderen en jongeren met een beperking. We gebruiken literatuur en inspraaktools van Kind &amp; Samenleving.</p>\n"}, {"id": "04", "label": "Team &amp; raming", "html": "\n<h2>Team</h2>\n<ul class=\"plain\">\n<li><b>Jan Duerinck</b> &ndash; beeldend kunstenaar en vormgever, co&ouml;rdinator Spatial Computing Lab (LUCA School of Arts). Daar komt het technische luik vandaan: 3D-scans, 3D-modellen en de applicatie <em>Tekenbank (digitaal)</em>.</li>\n<li><b>Gitte Van der Biest</b> &ndash; sociaal werker bij JES vzw, participatie van kinderen en jongeren in de publieke ruimte. Eerder samen met Jan de publicatie <em>Les filles (ne) tra&icirc;nent (pas)</em> (JES, 2023).</li>\n<li>Elke werkperiode wordt getoetst bij Loes Messens, expert in participatie van kinderen en jongeren met een beperking, en gevoed door inspraaktools van Kind &amp; Samenleving.</li>\n</ul>\n<h3>Planning</h3>\n<ul class=\"plain\">\n<li>Voorjaar 2027 &ndash; werkperiode 1 (zes namiddagen)</li>\n<li>Najaar 2027 &ndash; werkperiode 2 (vier namiddagen)</li>\n<li>2027&ndash;2028 &ndash; uitwerking, productie en plaatsing</li>\n<li>Tuinaanleg vanaf 2028, ten laatste 2029 &ndash; geen tijdsdruk op de Tekenbank zelf</li>\n</ul>\n<h3>Indicatieve verdeling</h3>\n<p class=\"note\">Binnen &euro; 40.000 incl. btw, strikt maximum; op basis van scenario B &ndash; evenwicht.</p>\n<table class=\"budget\">\n<tr><td>Ontwerp en productie</td><td>&plusmn; &euro; 28.000</td></tr>\n<tr><td>Participatief traject (incl. materiaal)</td><td>&plusmn; &euro; 5.800</td></tr>\n<tr><td>Tekenbank (digitaal)</td><td>&plusmn; &euro; 2.000</td></tr>\n<tr><td>Keuring, werking, onvoorzien</td><td>&plusmn; &euro; 4.200</td></tr>\n</table>\n"}, {"id": "05", "label": "Bijlagen", "html": "\n<h2>Bijlagen</h2>\n<p>Gaan mee als bijlage bij de mail van 18/12, niet digitaal in deze applicatie:</p>\n<ul class=\"plain\">\n<li><em>Les filles (ne) tra&icirc;nent (pas) &ndash; Gender en de Stad</em> (JES, 2023) &ndash; fysiek exemplaar apart bezorgd.</li>\n<li>Portfolio Jan Duerinck: <b>janduerinck.be</b></li>\n<li>Gittes cv en portfolio</li>\n</ul>\n"}];
+  const stack = document.getElementById('bladstack'), page = document.getElementById('bladpage'), grip = document.getElementById('bladgrip'), content = document.getElementById('bladContent');
+  let openId = null, readingMode = false, savedAuto = null, returnEnv = 'bewolkt', returnShade = null, returnMat = null, returnOw = null, closeTimer = null;
+
+  function maxWidth(){ return Math.min(440, innerWidth * 0.7); }
+  function setWidth(px){ page.style.width = Math.max(0, Math.min(maxWidth(), px)) + 'px'; }
+  function currentWidth(){ return page.getBoundingClientRect().width; }
 
   function renderTabs(){
     stack.innerHTML = '';
     SHEETS.forEach(s=>{
-      const b = document.createElement('button'); b.className = 'tab'; b.textContent = s.id; b.title = s.label.replace(/&amp;/g,'&');
+      const b = document.createElement('button'); b.className = 'tab';
+      b.innerHTML = '<span class="nr">' + s.id + '</span>' + s.label.replace(/&amp;/g,'&');
       b.addEventListener('click', ()=> openSheet(s.id));
       stack.appendChild(b);
     });
@@ -3183,30 +3192,69 @@ function walkOut(p, obs, goal){
     if(savedAuto){ Object.keys(savedAuto).forEach(k=>{ if(savedAuto[k]){ const el = document.getElementById(k); if(el){ el.checked = true; el.dispatchEvent(new Event('change')); } } }); }
   }
 
+  // closing fully does not resume the standaard auto-cyclus right away: whatever
+  // example is on screen (the sheet's own reading view, or the last clicked
+  // referentie) stays up for 10s, then the animation picks back up with standaard
+  // profielen. opening again (a tab, or dragging back open) cancels the wait.
+  function armResume(){
+    if(closeTimer) clearTimeout(closeTimer);
+    closeTimer = setTimeout(()=>{ closeTimer = null; exitReading(); }, 10000);
+  }
+  function cancelResume(){
+    if(closeTimer){ clearTimeout(closeTimer); closeTimer = null; }
+  }
+
   function openSheet(id){
+    cancelResume();
+    const reopenSame = openId === id;
     openId = id; enterReading();
-    const s = SHEETS.find(x=>x.id===id); content.innerHTML = s ? s.html : '';
-    content.querySelectorAll('.ref[data-ps]').forEach(el=>{
-      el.addEventListener('click', ()=>{
-        const p = decodeState(el.getAttribute('data-ps')); if(!p) return;
-        p.state.env = 'wit'; if(p.state.shade === 'standaard') p.state.shade = 'vlak';
-        restoreP(p);
+    if(!reopenSame){
+      const s = SHEETS.find(x=>x.id===id); content.innerHTML = s ? s.html : '';
+      content.querySelectorAll('.ref[data-ps]').forEach(el=>{
+        el.addEventListener('click', ()=>{
+          const p = decodeState(el.getAttribute('data-ps')); if(!p) return;
+          p.state.env = 'wit'; if(p.state.shade === 'standaard') p.state.shade = 'vlak';
+          restoreP(p);
+        });
       });
-    });
-    page.classList.add('open'); scrim.classList.add('open');
-    [...stack.children].forEach(b=> b.classList.toggle('open', b.textContent===id));
-    content.scrollTop = 0;
+      content.scrollTop = 0;
+    }
+    page.classList.remove('dragging');
+    setWidth(maxWidth());
+    [...stack.children].forEach((b,i)=> b.classList.toggle('open', SHEETS[i].id===id));
   }
 
-  function closeStack(){
-    page.classList.remove('open'); scrim.classList.remove('open');
+  function fullyClose(){
+    page.classList.remove('dragging');
+    setWidth(0);
     [...stack.children].forEach(b=> b.classList.remove('open'));
-    openId = null; exitReading();
+    openId = null;
+    armResume();
   }
 
-  document.getElementById('bladClose').addEventListener('click', closeStack);
-  scrim.addEventListener('click', closeStack);
-  addEventListener('keydown', e=>{ if(e.key === 'Escape' && openId) closeStack(); });
+  document.getElementById('bladClose').addEventListener('click', fullyClose);
+  addEventListener('keydown', e=>{ if(e.key === 'Escape' && openId) fullyClose(); });
+
+  // drag the grip to slide the sheet partway shut (the model shows through on
+  // the uncovered side) or all the way shut; release decides which it was.
+  let dragStartX = 0, dragStartW = 0, dragging = false;
+  grip.addEventListener('pointerdown', e=>{
+    if(openId === null && currentWidth() < 1) return;
+    dragging = true; dragStartX = e.clientX; dragStartW = currentWidth();
+    page.classList.add('dragging'); cancelResume();
+    grip.setPointerCapture(e.pointerId);
+  });
+  grip.addEventListener('pointermove', e=>{
+    if(!dragging) return;
+    setWidth(dragStartW + (dragStartX - e.clientX));
+  });
+  function endDrag(e){
+    if(!dragging) return; dragging = false;
+    page.classList.remove('dragging');
+    if(currentWidth() < 40){ fullyClose(); }
+  }
+  grip.addEventListener('pointerup', endDrag);
+  grip.addEventListener('pointercancel', endDrag);
 
   renderTabs();
 })();
