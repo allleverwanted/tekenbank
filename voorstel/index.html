@@ -1733,7 +1733,12 @@ renderer.domElement.addEventListener('pointerdown', e=>{ if(e.button!==0) return
   if(h.kind==='item' && animT < 1){ const fm = items[h.root.userData.item]; if(fm){ fm.frozen = true; fm.target.rot.copy(fm.mesh.rotation); fm.target.pos.x = fm.mesh.position.x; fm.target.pos.z = fm.mesh.position.z; settle(); } } renderer.domElement.style.cursor = 'grabbing'; controls.enabled = false; renderer.domElement.setPointerCapture(e.pointerId);
   if(h.kind==='item' && e.pointerType !== 'touch'){ clearTimeout(pressTimer); pressTimer = setTimeout(()=>{ if(drag && !drag.moved){ const idx = drag.h.root.userData.item; drag = null; controls.enabled = true; exportObj(idx); } }, 650); } });
 renderer.domElement.addEventListener('pointermove', e=>{ if(!drag) return; if(Math.hypot(e.clientX-drag.sx, e.clientY-drag.sy) < 6) return; clearTimeout(pressTimer); const gp = groundPoint(e, drag.gy); if(!gp) return; drag.moved = true;
-  const p = gp.add(drag.off); drag.h.root.position.x = p.x; drag.h.root.position.z = p.z;
+  const p = gp.add(drag.off);
+  // a form or a figure cannot be carried off needlessly far: it stays within reach of the group (2,5 m beyond its spread, at least 4 m)
+  { const others = items.filter(m=>m.mesh !== drag.h.root); if(others.length){ const c = new THREE.Vector3(); others.forEach(m=>c.add(m.mesh.position)); c.divideScalar(others.length); c.y = 0;
+      const spread = Math.max(...others.map(m=>Math.hypot(m.mesh.position.x - c.x, m.mesh.position.z - c.z))), lim = Math.max(4, spread + 2.5);
+      const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz); if(d > lim){ p.x = c.x + dx*lim/d; p.z = c.z + dz*lim/d; } } }
+  drag.h.root.position.x = p.x; drag.h.root.position.z = p.z;
   if(drag.h.kind==='item'){ const m = items[drag.h.root.userData.item]; m.target.pos.x = p.x; m.target.pos.z = p.z; } });
 renderer.domElement.addEventListener('pointerup', e=>{ clearTimeout(pressTimer); renderer.domElement.style.cursor = ''; if(!drag) return; controls.enabled = true;
   if(drag.h.kind==='item') buildSupports(); else { const i = peopleGroup.children.indexOf(drag.h.root); if(peopleSpots[i]){ peopleSpots[i].x = drag.h.root.position.x; peopleSpots[i].z = drag.h.root.position.z; } }
