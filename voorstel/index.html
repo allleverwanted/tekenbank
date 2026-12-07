@@ -3371,7 +3371,8 @@ function walkOut(p, obs, goal){
   function peek(c, on){
     if(c.out || (dragging && dragging.c === c)) return;
     c.paper.classList.add('bl-anim'); c.tab.classList.add('bl-anim'); setEdge(c, on ? 4 : L.bd);
-    clearTimeout(c.peekT); c.peekT = setTimeout(()=>{ c.paper.classList.remove('bl-anim'); c.tab.classList.remove('bl-anim'); }, 320);
+    if(on) c.paper.style.zIndex = 4;   // its page then covers the corner of the tab above, which it overlaps
+    clearTimeout(c.peekT); c.peekT = setTimeout(()=>{ c.paper.classList.remove('bl-anim'); c.tab.classList.remove('bl-anim'); if(!on && !c.out) restack(); }, 320);
   }
   cards.forEach(c=>{
     if(matchMedia('(hover:hover)').matches){ c.tab.addEventListener('pointerenter', ()=> peek(c, true)); c.tab.addEventListener('pointerleave', ()=> peek(c, false)); }
