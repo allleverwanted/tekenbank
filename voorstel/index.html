@@ -343,12 +343,9 @@
   html.m #panels.closing .fp.fp-off{opacity:1}   /* the whole sheet slides away with its content, no fade halfway */
   html.m .fp.fp-off{opacity:0}
   /* the sheet's header: the same height and alignment in every group, on the paper frost of the desktop headers; the rows sit in a frame in the group's colour */
-  html.m .fp>header{cursor:grab;min-height:38px;padding:5px 12px 5px;align-items:center;border:1px solid var(--g);border-bottom:0;border-radius:6px 6px 0 0;background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none;position:relative;touch-action:none}
-  /* the grip to pull the sheet is the same thumb notch as on the legend, cut into the sheet's top edge */
-  html.m .fp{-webkit-mask:radial-gradient(circle 12px at 50% 0, transparent 11.5px, #000 12px);mask:radial-gradient(circle 12px at 50% 0, transparent 11.5px, #000 12px)}
-  html.m .fp>header::before{content:"";position:absolute;top:-12px;left:50%;width:24px;height:24px;margin-left:-12px;border-radius:50%;pointer-events:none;box-shadow:0 0 0 .75px rgba(0,0,0,.25)}
+  html.m .fp>header{cursor:grab;padding:2px 8px 3px 12px;align-items:baseline;border:1px solid var(--g);border-bottom:0;border-radius:6px 6px 0 0;background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none;position:relative;touch-action:none}
+  /* no thumb notch: the header itself is the grip, as minimal as on desktop */
   html.m .fp .ttl{font-size:17px;line-height:1.2}
-  html.m .fp .ctl{gap:12px;font-size:13px}
   html.m .fp .frame{border:1px solid var(--g);border-bottom:0;border-radius:0;flex:1;min-height:0;margin:0;padding:10px 12px 38px;background:color-mix(in srgb, var(--g) 6%, var(--paper));-webkit-backdrop-filter:none;backdrop-filter:none}
   html.m .fp .opt,html.m .fp .link,html.m .fp .act{padding:6px 9px}
   html.m input[type=range]{width:140px;height:32px}
@@ -3024,13 +3021,15 @@ WIDE.addEventListener('change', ()=>placeBarItems()); placeBarItems();
 new ResizeObserver(()=>document.documentElement.style.setProperty('--mh', ($('months').offsetHeight || 48) + 'px')).observe($('months'));
 
 /* phone: a pulled card lies in the deck at its own depth. The sheet slots in just above its card (the cards in front of it stay on top),
-   and its foot sits on that card's line in the deck, so it reads as that very card grown upward. The scene is not pushed up for it */
+   and its foot sits on that card's line in the deck, so it reads as that very card grown upward. The scene rides up with it, half as far (sheetOffset) */
 sheetFit = function(){ return 1; }; sheetRefit = function(){};
 /* on a standing screen the forms sit low, close to the cards, with more sky above them; an open sheet may overlap the scene */
 sheetOffset = function(){ const H = view.clientHeight, W = view.clientWidth;
   // the shift follows how steeply the camera looks down (none from straight above, all of it at a normal angle), so it never jumps
   const off = camera.position.clone().sub(controls.target), u = off.y/Math.max(1e-6, off.length()), k = THREE.MathUtils.smoothstep(0.95 - u, 0, 0.3);
-  const oy = H > W*1.05 ? -Math.round(H*0.17*k) : 0;
+  let oy = H > W*1.05 ? -Math.round(H*0.17*k) : 0;
+  // an open sheet takes the world up with it, half as far as the sheet comes up: upwards only, never sideways
+  if(NARROW.matches && !isLand()){ const r = panelsEl.getBoundingClientRect(), v = view.getBoundingClientRect(); oy += Math.round(Math.max(0, v.bottom - Math.max(r.top, v.top)) / 2); }
   if(oy !== vOff.y || vOff.x || vOff.cam !== camera || vOff.w !== W || vOff.h !== H){ [persp, ortho].forEach(c=>{ if(c.view && c.view.enabled) c.clearViewOffset(); }); vOff = {x:0, y:oy, cam:camera, w:W, h:H};
     if(oy) camera.setViewOffset(W, H, 0, oy, W, H); camera.updateProjectionMatrix(); }
   const fr = $('floatRow'); if(fr){ fr.style.transform = ''; fr.style.right = ''; } };
