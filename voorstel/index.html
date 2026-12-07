@@ -3065,14 +3065,16 @@ new ResizeObserver(()=>document.documentElement.style.setProperty('--mh', ($('mo
    and its foot sits on that card's line in the deck, so it reads as that very card grown upward. The scene rides up with it, half as far (sheetOffset) */
 sheetFit = function(){ return 1; }; sheetRefit = function(){};
 /* on a standing screen the forms sit low, close to the cards, with more sky above them; an open sheet may overlap the scene */
+var sideShift = 0;   // px the world moves right for a page opened at the left (set by the submission copy; 0 in the app itself)
 sheetOffset = function(){ const H = view.clientHeight, W = view.clientWidth;
   // the shift follows how steeply the camera looks down (none from straight above, all of it at a normal angle), so it never jumps
   const off = camera.position.clone().sub(controls.target), u = off.y/Math.max(1e-6, off.length()), k = THREE.MathUtils.smoothstep(0.95 - u, 0, 0.3);
   let oy = H > W*1.05 ? -Math.round(H*0.17*k) : 0;
   // an open sheet takes the world up with it, half as far as the sheet comes up: upwards only, never sideways
   if(NARROW.matches && !isLand()){ const r = panelsEl.getBoundingClientRect(), v = view.getBoundingClientRect(); oy += Math.round(Math.max(0, v.bottom - Math.max(r.top, v.top)) / 2); }
-  if(oy !== vOff.y || vOff.x || vOff.cam !== camera || vOff.w !== W || vOff.h !== H){ [persp, ortho].forEach(c=>{ if(c.view && c.view.enabled) c.clearViewOffset(); }); vOff = {x:0, y:oy, cam:camera, w:W, h:H};
-    if(oy) camera.setViewOffset(W, H, 0, oy, W, H); camera.updateProjectionMatrix(); }
+  const ox = -Math.round(sideShift);
+  if(oy !== vOff.y || ox !== vOff.x || vOff.cam !== camera || vOff.w !== W || vOff.h !== H){ [persp, ortho].forEach(c=>{ if(c.view && c.view.enabled) c.clearViewOffset(); }); vOff = {x:ox, y:oy, cam:camera, w:W, h:H};
+    if(ox || oy) camera.setViewOffset(W, H, ox, oy, W, H); camera.updateProjectionMatrix(); }
   const fr = $('floatRow'); if(fr){ fr.style.transform = ''; fr.style.right = ''; } };
 let notchGy = -1, sheetKey = '';
 function tickDeck(){ const de = document.documentElement, app = $('app'), ar = app.getBoundingClientRect(), vr = view.getBoundingClientRect();
@@ -3217,8 +3219,8 @@ function walkOut(p, obs, goal){
 (function(){
   let last = null, lastC = '';
   (function follow(){
-    const h = document.getElementById('home'), y = (typeof vOff !== 'undefined' && vOff && vOff.y) || 0;
-    if(h && y !== last){ h.style.translate = '-50% calc(-50% - ' + y + 'px)'; last = y; }
+    const h = document.getElementById('home'), x = (typeof vOff !== 'undefined' && vOff && vOff.x) || 0, y = (typeof vOff !== 'undefined' && vOff && vOff.y) || 0, k = x + ',' + y;
+    if(h && k !== last){ h.style.translate = 'calc(-50% - ' + x + 'px) calc(-50% - ' + y + 'px)'; last = k; }
     if(h){ const c = isDark() ? 'rgba(255,255,255,.88)' : 'rgba(0,0,0,.82)'; if(c !== lastC){ h.style.color = c; lastC = c; } }   // follows the scene's light, not the page theme
     requestAnimationFrame(follow);
   })();
@@ -3302,7 +3304,15 @@ function walkOut(p, obs, goal){
     c.edge = Math.max(L.bd, Math.min(L.pw, x));
     c.paper.style.transform = 'translateX(' + (c.edge - L.pw) + 'px)';
     c.tab.style.transform = 'translateX(' + (c.edge - 1) + 'px)';   // 1 px over the page's edge: the tab runs into the page
+    // the world moves along to the right, half as far as the page comes out (as on a phone with the deck's sheet)
+    shiftTo = Math.max(0, ...cards.map(o=>o.edge || 0)) / 2;
   }
+  // eased, so the world glides with the page instead of jumping to where the page will be
+  let shiftTo = 0;
+  (function glide(){
+    if(typeof sideShift !== 'undefined'){ const d = shiftTo - sideShift; sideShift = Math.abs(d) < 0.5 ? shiftTo : sideShift + d*0.2; }
+    requestAnimationFrame(glide);
+  })();
   function restack(){
     cards.forEach(c=>{ const up = c === outCard;
       c.paper.style.zIndex = up ? 5 : (c.peeking ? 4 : 3);   // above the scene, under the panels (6) and the deck below (20+); a peeking page covers the tab above

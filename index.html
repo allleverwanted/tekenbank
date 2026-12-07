@@ -2992,14 +2992,16 @@ new ResizeObserver(()=>document.documentElement.style.setProperty('--mh', ($('mo
    and its foot sits on that card's line in the deck, so it reads as that very card grown upward. The scene rides up with it, half as far (sheetOffset) */
 sheetFit = function(){ return 1; }; sheetRefit = function(){};
 /* on a standing screen the forms sit low, close to the cards, with more sky above them; an open sheet may overlap the scene */
+var sideShift = 0;   // px the world moves right for a page opened at the left (set by the submission copy; 0 in the app itself)
 sheetOffset = function(){ const H = view.clientHeight, W = view.clientWidth;
   // the shift follows how steeply the camera looks down (none from straight above, all of it at a normal angle), so it never jumps
   const off = camera.position.clone().sub(controls.target), u = off.y/Math.max(1e-6, off.length()), k = THREE.MathUtils.smoothstep(0.95 - u, 0, 0.3);
   let oy = H > W*1.05 ? -Math.round(H*0.17*k) : 0;
   // an open sheet takes the world up with it, half as far as the sheet comes up: upwards only, never sideways
   if(NARROW.matches && !isLand()){ const r = panelsEl.getBoundingClientRect(), v = view.getBoundingClientRect(); oy += Math.round(Math.max(0, v.bottom - Math.max(r.top, v.top)) / 2); }
-  if(oy !== vOff.y || vOff.x || vOff.cam !== camera || vOff.w !== W || vOff.h !== H){ [persp, ortho].forEach(c=>{ if(c.view && c.view.enabled) c.clearViewOffset(); }); vOff = {x:0, y:oy, cam:camera, w:W, h:H};
-    if(oy) camera.setViewOffset(W, H, 0, oy, W, H); camera.updateProjectionMatrix(); }
+  const ox = -Math.round(sideShift);
+  if(oy !== vOff.y || ox !== vOff.x || vOff.cam !== camera || vOff.w !== W || vOff.h !== H){ [persp, ortho].forEach(c=>{ if(c.view && c.view.enabled) c.clearViewOffset(); }); vOff = {x:ox, y:oy, cam:camera, w:W, h:H};
+    if(ox || oy) camera.setViewOffset(W, H, ox, oy, W, H); camera.updateProjectionMatrix(); }
   const fr = $('floatRow'); if(fr){ fr.style.transform = ''; fr.style.right = ''; } };
 let notchGy = -1, sheetKey = '';
 function tickDeck(){ const de = document.documentElement, app = $('app'), ar = app.getBoundingClientRect(), vr = view.getBoundingClientRect();
