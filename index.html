@@ -281,6 +281,8 @@
     font-size:14px;line-height:22px;pointer-events:auto;touch-action:none;white-space:nowrap;transition:background .25s ease-out,color .25s ease-out}
   .card .gt[aria-pressed="true"]{background:var(--g)}
   .card:has(.gt[aria-pressed="true"]){translate:0 -5px}   /* a card that is out stands a little proud of the deck */
+  /* pointing at a tab: a grabbing hand, no fill, and its card peeks up a little */
+  @media (hover:hover){ .card .gt{cursor:grab} .card .gt:not([aria-pressed="true"]):hover{background:var(--paper)} .card:not(:has(.gt[aria-pressed="true"])):has(.gt:hover){translate:0 -3px} }
   html:not(.m) .card:has(.gt[aria-pressed="true"])::before{background:var(--g)}   /* desktop: an open card is coloured whole */
   .fp.docked{transition:opacity .16s ease-out, transform .26s cubic-bezier(.3,1.25,.5,1), translate .45s cubic-bezier(.32,.72,0,1), left .45s cubic-bezier(.32,.72,0,1), top .45s cubic-bezier(.32,.72,0,1)}
   /* phone: the pulled card lies over its own tab; the tab stays where it is */
