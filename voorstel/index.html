@@ -368,7 +368,7 @@
 #gate input:focus{outline:none}
 #gate button{font:14px var(--font);padding:10px 14px;border:0;border-left:1px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer}
 #gate .err{color:var(--red);font-size:12px;min-height:14px}
-#presetsWrap{left:calc(max(12px, env(safe-area-inset-left, 0px)) + 26px)}   /* clear of the side tabs */
+#presetsWrap{left:calc(max(12px, env(safe-area-inset-left, 0px)) + 26px);z-index:5}   /* clear of the side tabs; under an open page (same z, earlier in the page) and under the panels (6) */
 
 /* ===================== indieningsversie: terug · speel · centreer ===================== */
 /* play/pause and terug: their own icons, big and without a pill, top right, terug left of play.
@@ -3187,7 +3187,7 @@ function walkOut(p, obs, goal){
 // the camera alone does not count, and neither does the audience shuffling; panels stay as they are.
 (function(){
   const back = document.createElement('button'); back.id = 'back'; back.type = 'button';
-  back.innerHTML = '<svg viewBox="0 0 16 16"><path d="M10.8 3.6v8.8L3.6 8z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+  back.innerHTML = '<svg viewBox="0 0 16 16"><path d="M2.2 3.4v9.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M8.3 3.9v8.2L2.9 8zM14.2 3.9v8.2L8.8 8z" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/></svg>';
   back.title = 'vorige stand'; back.setAttribute('aria-label', 'terug naar de vorige stand');
   const snap = () => { const p = capture(); delete p.panels; return p; };
   const keyOf = p => { try{ return encodeState({...p.state, figSeed: 0}, [0, 0, 0], [0, 0, 0]); }catch(_){ return ''; } };
