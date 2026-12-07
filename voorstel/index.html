@@ -381,14 +381,14 @@
 @media (hover:hover){ #bladstack button.tab:hover{background:var(--hover)} }
 #bladstack button.tab.open{background:var(--ink);color:var(--paper)}
 
-#bladpage{position:fixed;right:0;top:0;bottom:0;width:0;z-index:450;background:var(--paper);color:var(--ink);border-left:1px solid var(--ink);box-shadow:0 0 40px rgba(0,0,0,.18);overflow:hidden;display:flex;flex-direction:column;font-family:var(--font);transition:width .35s cubic-bezier(.3,.7,.2,1)}
+#bladpage{position:fixed;right:0;top:0;bottom:0;width:min(440px,70vw);z-index:450;background:var(--paper);color:var(--ink);border-left:1px solid var(--ink);box-shadow:0 0 40px rgba(0,0,0,.18);display:flex;flex-direction:column;font-family:var(--font);transform:translateX(100%);transition:transform .35s cubic-bezier(.3,.7,.2,1)}
 #bladpage.dragging{transition:none}
 #bladgrip{position:absolute;left:-7px;top:0;bottom:0;width:14px;cursor:ew-resize;z-index:451;touch-action:none}
-#bladpage header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--rule);width:min(440px,70vw)}
+#bladpage header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--rule)}
 #bladpage header .nav{display:flex;gap:4px}
 #bladpage header button{all:unset;cursor:pointer;font:12px var(--font);padding:6px 9px;border:1px solid var(--ink)}
 #bladpage header button:hover{background:var(--ink);color:var(--paper)}
-#bladpage .content{overflow:auto;padding:18px 20px 28px;line-height:1.5;font-size:14px;width:min(440px,70vw);box-sizing:border-box}
+#bladpage .content{overflow:auto;padding:18px 20px 28px;line-height:1.5;font-size:14px;box-sizing:border-box}
 #bladpage .content h2{font-size:19px;margin:4px 0 10px}
 #bladpage .content h3{font-size:14px;margin:18px 0 6px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
 #bladpage .content p.sub{color:var(--mute);margin-top:-6px}
@@ -3161,9 +3161,12 @@ function walkOut(p, obs, goal){
   const stack = document.getElementById('bladstack'), page = document.getElementById('bladpage'), grip = document.getElementById('bladgrip'), content = document.getElementById('bladContent');
   let openId = null, readingMode = false, savedAuto = null, returnEnv = 'bewolkt', returnShade = null, returnMat = null, returnOw = null, closeTimer = null;
 
-  function maxWidth(){ return Math.min(440, innerWidth * 0.7); }
-  function setWidth(px){ page.style.width = Math.max(0, Math.min(maxWidth(), px)) + 'px'; }
-  function currentWidth(){ return page.getBoundingClientRect().width; }
+  // frac 0 = fully offscreen (shifted right, past the edge), 1 = fully open (flush right).
+  // the panel's own box keeps a fixed width and is always anchored right:0 -- only its
+  // translateX moves, so the edge you see sliding always travels from the right edge of
+  // the screen toward the left as frac grows, never the other way.
+  let frac = 0;
+  function applyFrac(f){ frac = Math.max(0, Math.min(1, f)); page.style.transform = 'translateX(' + ((1 - frac) * 100) + '%)'; }
 
   function renderTabs(){
     stack.innerHTML = '';
@@ -3220,13 +3223,13 @@ function walkOut(p, obs, goal){
       content.scrollTop = 0;
     }
     page.classList.remove('dragging');
-    setWidth(maxWidth());
+    applyFrac(1);
     [...stack.children].forEach((b,i)=> b.classList.toggle('open', SHEETS[i].id===id));
   }
 
   function fullyClose(){
     page.classList.remove('dragging');
-    setWidth(0);
+    applyFrac(0);
     [...stack.children].forEach(b=> b.classList.remove('open'));
     openId = null;
     armResume();
@@ -3237,21 +3240,21 @@ function walkOut(p, obs, goal){
 
   // drag the grip to slide the sheet partway shut (the model shows through on
   // the uncovered side) or all the way shut; release decides which it was.
-  let dragStartX = 0, dragStartW = 0, dragging = false;
+  let dragStartX = 0, dragStartFrac = 0, dragging = false, panelW = 1;
   grip.addEventListener('pointerdown', e=>{
-    if(openId === null && currentWidth() < 1) return;
-    dragging = true; dragStartX = e.clientX; dragStartW = currentWidth();
+    if(openId === null && frac < 0.01) return;
+    dragging = true; dragStartX = e.clientX; dragStartFrac = frac; panelW = page.getBoundingClientRect().width || 1;
     page.classList.add('dragging'); cancelResume();
     grip.setPointerCapture(e.pointerId);
   });
   grip.addEventListener('pointermove', e=>{
     if(!dragging) return;
-    setWidth(dragStartW + (dragStartX - e.clientX));
+    applyFrac(dragStartFrac + (dragStartX - e.clientX) / panelW);
   });
   function endDrag(e){
     if(!dragging) return; dragging = false;
     page.classList.remove('dragging');
-    if(currentWidth() < 40){ fullyClose(); }
+    if(frac < 0.1){ fullyClose(); }
   }
   grip.addEventListener('pointerup', endDrag);
   grip.addEventListener('pointercancel', endDrag);
