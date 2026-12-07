@@ -397,14 +397,12 @@ body.kids #back{display:none}
 .bl-paper .bl-inner::-webkit-scrollbar{display:none}
 .bl-paper .bl-edge{position:absolute;right:0;top:0;bottom:0;width:14px;cursor:ew-resize;touch-action:none}
 .bl-tab{position:fixed;left:0;top:0;width:24px;padding:12px 0;border:1px solid var(--ink);border-left:0;border-radius:0 6px 6px 0;background:var(--paper);color:var(--ink);font:14px/22px var(--font);writing-mode:vertical-rl;white-space:nowrap;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;justify-content:flex-start;align-items:center;will-change:transform}
-.bl-tab{transition:translate .2s ease-out}
-.bl-tab::before{content:"";position:absolute;top:0;bottom:0;left:-7px;width:7px;background:var(--paper)}   /* paper without a border behind the tab's left side: covers the screen edge when the tab peeks out, invisible on an open page */
 .bl-tab:active{cursor:grabbing}
-@media (hover:hover){ .bl-tab:not([aria-expanded="true"]):hover{translate:4px 0} }   /* a light peek: the tab slides out a little; its paper behind keeps the edge covered */
+/* hovering a resting tab pulls its whole card out a few px (see peek() in the script), like the cards of the deck below */
 .bl-paper.bl-anim{transition:transform .3s cubic-bezier(.4,.5,.2,1)}
-.bl-tab.bl-anim{transition:transform .3s cubic-bezier(.4,.5,.2,1),translate .2s ease-out}
+.bl-tab.bl-anim{transition:transform .3s cubic-bezier(.4,.5,.2,1)}
 .bl-paper h2{font-size:19px;margin:2px 0 10px;font-weight:700;line-height:1.25}
-.bl-paper h3{font-size:12px;margin:18px 0 6px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink);font-weight:700}
+.bl-paper h3{font-size:12px;margin:18px 0 6px;text-transform:uppercase;letter-spacing:.05em;color:color-mix(in srgb, var(--ink) 80%, var(--paper));font-weight:700}   /* very dark grey; in dark mode not quite white */
 .bl-paper p{margin:0 0 10px}
 .bl-paper p.sub{color:var(--mute);margin-top:-6px}
 .bl-paper p.note{color:var(--mute);border-left:2px solid var(--rule);padding-left:10px;font-size:13px}
@@ -3354,7 +3352,14 @@ function walkOut(p, obs, goal){
     cards.forEach(c=>{ c.tab.style.top = (10 + c.i * L.step - L.off) + 'px'; });
     return true;
   }
+  // pointing at a resting tab: its whole card peeks out a little, page and tab together
+  function peek(c, on){
+    if(c.out || (dragging && dragging.c === c)) return;
+    c.paper.classList.add('bl-anim'); c.tab.classList.add('bl-anim'); setEdge(c, on ? 4 : L.bd);
+    clearTimeout(c.peekT); c.peekT = setTimeout(()=>{ c.paper.classList.remove('bl-anim'); c.tab.classList.remove('bl-anim'); }, 320);
+  }
   cards.forEach(c=>{
+    if(matchMedia('(hover:hover)').matches){ c.tab.addEventListener('pointerenter', ()=> peek(c, true)); c.tab.addEventListener('pointerleave', ()=> peek(c, false)); }
     c.tab.addEventListener('wheel', e=>{ if(scrollTabs(e.deltaY)) e.preventDefault(); }, {passive: false});
     grab(c, c.tab, true); grab(c, c.grip, false);
     c.tab.addEventListener('keydown', e=>{ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); c.out ? closeCard(c) : openCard(c); } });
