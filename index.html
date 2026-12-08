@@ -3182,13 +3182,17 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
     if(bmRaf) cancelAnimationFrame(bmRaf); bmRaf = 0;
     if(!list.length){ HG.style.opacity = '0'; bm = null; return; }
     const l = Math.min(...list.map(h => h.left)), t = Math.min(...list.map(h => h.top)), r2 = Math.max(...list.map(h => h.left + h.width)), b2 = Math.max(...list.map(h => h.top + h.height)), soft = list.some(h => h.soft);
-    const pad = soft ? 0 : (o.pad ?? 6), w = r2 - l + 2*pad, h = b2 - t + 2*pad, to = {x:(l + r2)/2, y:(t + b2)/2, w, h, r: (Math.min(w, h) < 140 || list.some(h => h.round)) ? Math.min(w, h)/2 : 38, b: soft ? 46 : (o.blur ?? 6)};
+    const pad = soft ? 0 : (o.pad ?? 6), w = r2 - l + 2*pad, h = b2 - t + 2*pad, to = {x:(l + r2)/2, y:(t + b2)/2, w, h, r: (Math.min(w, h) < 140 || list.some(h => h.round)) ? Math.min(w, h)/2 : 38, b: soft ? 46 : (o.blur ?? 9)};
     if(!bm){ bm = {x:to.x, y:to.y, w:0, h:0, r:0, b:2}; HG.style.transition = 'none'; HG.style.opacity = '1'; paintBeam(); HG.getBoundingClientRect(); HG.style.transition = 'opacity .6s ease'; }   // the light starts as a point on the subject
     if(o.follow){ bm = to; paintBeam(); return; }   // the subject moves by itself: the light is simply where it is
     const from = {...bm}, ms = live ? 260 : 600, t0 = performance.now();
-    (function step(now){ const k = Math.min(1, (now - t0)/ms), e = 1 - Math.pow(1 - k, 4);   // fast away, a long soft landing
-     
-      bm = {}; for(const key of ['x', 'y', 'w', 'h', 'r', 'b']) bm[key] = from[key] + (to[key] - from[key])*e; paintBeam(); if(k < 1) bmRaf = requestAnimationFrame(step); else bmRaf = 0; })(t0);
+    const dip = !soft && !live;   // in flight the light thins out a little; the wide end light does not
+    if(dip) HG.style.transition = 'none';
+    (function step(now){ const k = Math.min(1, (now - t0)/ms), e = 1 - Math.pow(1 - k, 4), es = 1 - Math.pow(1 - k, 7);   // fast away, a long soft landing; the size settles first, so the light travels as one compact piece on the straight line
+      bm = {}; for(const key of ['x', 'y']) bm[key] = from[key] + (to[key] - from[key])*e;
+      for(const key of ['w', 'h', 'r', 'b']) bm[key] = from[key] + (to[key] - from[key])*es;
+      if(dip) HG.style.opacity = (1 - 0.6*Math.sin(Math.PI*k)).toFixed(3);
+      paintBeam(); if(k < 1) bmRaf = requestAnimationFrame(step); else { bmRaf = 0; if(dip){ HG.style.opacity = '1'; HG.getBoundingClientRect(); HG.style.transition = 'opacity .6s ease'; } } })(t0);
   }
   let token = 0, spot = null;   // spot: the subject while a step moves its light by itself (the tabs)
   const box = el => { const b = el.getBoundingClientRect(); return {left:b.left, top:b.top, width:b.width, height:b.height, radius:getComputedStyle(el).borderRadius}; };
@@ -3204,7 +3208,7 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
   const glyphs = () => [q('#back'), q('#play')].filter(Boolean).flatMap(b => [...b.querySelectorAll('svg')].filter(s => s.getBoundingClientRect().width > 0).map(s => ({...box(s), glyph:s})));
   const STEPS = () => [
     {center:true, text:'Een korte rondleiding door de functies van deze pagina.'},
-    {pad:3, blur:5, holes:()=>spot || cardsLit().map(cardBox), enter:lightTabs, leave:()=>{ spot = null; document.querySelectorAll('#tabbar .card.ihl').forEach(c=>c.classList.remove('ihl')); },
+    {pad:3, blur:7, holes:()=>spot || cardsLit().map(cardBox), enter:lightTabs, leave:()=>{ spot = null; document.querySelectorAll('#tabbar .card.ihl').forEach(c=>c.classList.remove('ihl')); },
       text:'Instellingen: de knoppen onderaan. Elke groep heeft zijn eigen parameters, sliders en keuzes. Experimenteer er vrij mee: dit is de kern van de pagina.'},
     {holes:()=>boxes('#months .mo', '999px'), enter:wiggle, text:'Onder de instellingen vind je de maanden: het seizoen en het licht veranderen mee.'},
     {holes:glyphs, enter:()=>playOn(true), leave:()=>playOn(false), text:'Speel en pauzeer: de simulatie laat alles vanzelf wisselen.' + (q('#back') ? ' De pijl naar links brengt je terug naar de vorige configuratie.' : '')},
@@ -3235,7 +3239,7 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
     if(!cur){ end(); return; }
     B.classList.remove('on'); cur.t0 = performance.now() + 700;
     place(cur);   // the light leaves first: it is already on its way while the old subject is put away
-    T = setTimeout(runPL, 380);
+    T = setTimeout(runPL, 120);
     T2 = setTimeout(()=>{
       if(cur.enter) try{ cur.enter(); }catch(_){ }
       B.querySelector('p').textContent = cur.text; B.querySelector('.k').textContent = (i + 1) + '/' + steps.length; B.querySelector('.n').textContent = i === steps.length - 1 ? 'klaar' : 'volgende';
