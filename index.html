@@ -3234,7 +3234,7 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
                                             : 'Interactie. Zoomen: scrollen. Draaien: slepen op de achtergrond. Een vorm verplaats je door hem te slepen; dubbelklik de grond voor een overzicht.'});
   let steps = [], i = -1, cur = null, T = 0, frozen = null;
   // while the tour runs the simulation holds still: no cycle changes the light or the forms behind the overlay
-  const freeze = () => { if(frozen) return; frozen = AUTO_KEYS.map(k => [k, state[k]]); AUTO_KEYS.forEach(k => { state[k] = false; const el = document.getElementById(k); if(el) el.checked = false; }); try{ syncPlay(); }catch(_){ } };
+  const freeze = () => { if(frozen) return; frozen = AUTO_KEYS.map(k => [k, state[k]]); AUTO_KEYS.forEach(k => { state[k] = false; const el = document.getElementById(k); if(el) el.checked = false; }); try{ syncPlay(); }catch(_){ } const pb = document.getElementById('play'); if(pb && frozen.some(([k, v]) => v)) pb.classList.add('on'); };   // the button keeps showing pause (and pulsing) as if the simulation ran
   const thaw = () => { if(!frozen) return; frozen.forEach(([k, v]) => { state[k] = v; const el = document.getElementById(k); if(el) el.checked = v; }); frozen = null; try{ syncPlay(); }catch(_){ } };
   window.tbIntroRunning = false;
   function place(st, live){
