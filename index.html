@@ -606,6 +606,7 @@ function makeControls(){
   controls = new OrbitControls(camera, renderer.domElement);
   controls.target.copy(tgt); controls.enableDamping = true; controls.maxPolarAngle = Math.PI/2 + 0.06; controls.minDistance = 0.1; controls.maxDistance = 200;
   controls.addEventListener('start', ()=>{ camAnim.t = 1; state.top = false; });
+  if(typeof tuneTouch === 'function') tuneTouch();   // a rebuilt control keeps the touch tuning
 }
 makeControls();
 renderer.domElement.addEventListener('webglcontextlost', e=>{ e.preventDefault(); glLost = true; toast('Grafisch geheugen vol — de weergave wordt hersteld…', 6000); });
@@ -1659,7 +1660,7 @@ let pressTimer = null;
 // only then does a drag move it; a second tap on the selected form, close up, brings the ring to turn it.
 const PHONE = () => NARROW.matches && COARSE;
 const PICK_PX = 26, TURN_PX = 60;
-let pendSel = null, rotArm = null;
+let pendSel = null, rotArm = null, selAt = 0;   // selAt: when the selecting tap was released
 const _pzs = new THREE.Sphere(), _pzb = new THREE.Box3(), _pzv = new THREE.Vector3();
 function pxSize(root){   // the on-screen radius of a form or figure, in pixels
   if(root.geometry){ if(!root.geometry.boundingSphere) root.geometry.computeBoundingSphere(); root.updateMatrixWorld(); _pzs.copy(root.geometry.boundingSphere).applyMatrix4(root.matrixWorld); }
@@ -1669,9 +1670,10 @@ function pxSize(root){   // the on-screen radius of a form or figure, in pixels
 renderer.domElement.addEventListener('pointerdown', e=>{ pendSel = null; if(e.button!==0) return; const h = pickAt(e); if(!h) return;
   if(e.pointerType === 'touch' && PHONE()){
     if(pxSize(h.root) < PICK_PX) return;   // too far away: the view turns instead
-    if(h.kind === 'item'){ const i = h.root.userData.item, sel = dimM === items[i] && performance.now() < dimUntil;
+    if(h.kind === 'item'){ const i = h.root.userData.item, sel = dimM === items[i] && performance.now() < dimUntil && performance.now() - selAt > 350;
       pendSel = {i, x:e.clientX, y:e.clientY, t:performance.now(), sel};
-      if(!sel) return; } }   // not yet selected: this touch only selects (on release), it doesn't drag const gy = camera.isOrthographicCamera ? 0 : Math.max(0, Math.min(h.y, camera.position.y - 0.4)); const gp = groundPoint(e, gy); if(!gp) return;
+      if(!sel) return; } }   // not yet selected: this touch only selects (on release), it doesn't drag
+  const gy = camera.isOrthographicCamera ? 0 : Math.max(0, Math.min(h.y, camera.position.y - 0.4)); const gp = groundPoint(e, gy); if(!gp) return;
   if(hovered){ glow(hovered, false); hovered = null; } clearTimeout(hoverTimer);
   drag = {h, gy, off: h.root.position.clone().sub(gp), moved:false, sx:e.clientX, sy:e.clientY};
   if(h.kind==='item' && animT < 1){ const fm = items[h.root.userData.item]; if(fm){ fm.frozen = true; fm.target.rot.copy(fm.mesh.rotation); fm.target.pos.x = fm.mesh.position.x; fm.target.pos.z = fm.mesh.position.z; settle(); } } renderer.domElement.style.cursor = 'grabbing'; controls.enabled = false; renderer.domElement.setPointerCapture(e.pointerId);
@@ -2249,7 +2251,9 @@ renderer.setAnimationLoop(now=>{
   if(state.autoFam){ famT += dt; if(famT > 10.0){ famT = 0; state.spatial = 0.1 + Math.random()*0.8; state.complexity = 0.1 + Math.random()*0.8; state.geo = Math.random(); $('sp').value = Math.round(state.spatial*100); $('cx').value = Math.round(state.complexity*100); $('geo').value = Math.round(state.geo*100); morph.spatial = state.spatial; genBump(); requestBuild({keepLayout:true}); } }
   if(state.autoEnv && !panoActive()){ envClock += dt; if(envClock > 20.0){ envClock = 0; pickEnv(ENV_ORDER[(ENV_ORDER.indexOf(state.env)+1) % ENV_ORDER.length]); } }
   if(state.autoPub){ pubT += dt; if(pubT > 12.0){ pubT = 0; state.figSeed++; placePeople(true); } }
-  if(state.auto){ autoClock += dt; if(autoClock > 11.0){ autoClock = 0; state.arr = ORDER[(ORDER.indexOf(state.arr)+1)%ORDER.length]; state.arrVariant = 0; layout(false, true); } }
+  if(state.auto){ autoClock += dt; if(autoClock > 11.0){ autoClock = 0; state.arr = ORDER[(ORDER.indexOf(state.arr)+1)%ORDER.length]; state.arrVariant = 0;
+    items.forEach(m=>{ if(m.pin){ if(m.pin.seen) m.pin = null; else m.pin.seen = true; } });   // a form put aside stays there for one complete scene, then follows again
+    layout(false, true); } }
   flushBuild(now);
   tick(dt); tickMorph(dt); liftAnimating(); tickLogo(dt); controls.update(); camFloor(); camGuard(now); fxTick(dt, now);
   }catch(err){ recover(err); }
@@ -2435,7 +2439,7 @@ function scr(v){ _dp.copy(v).project(camera); const r = view.getBoundingClientRe
 function cmText(v){ return Math.round(v*100) + ' cm'; }
 renderer.domElement.addEventListener('pointerdown', e=>{ dimTap = drag && drag.h.kind === 'item' ? {i:drag.h.root.userData.item, x:e.clientX, y:e.clientY, t:performance.now(), sel: !!(pendSel && pendSel.sel)} : pendSel ? {...pendSel} : null; });
 renderer.domElement.addEventListener('pointerup', e=>{ const t = dimTap; dimTap = null; if(!t || multiAt >= t.t || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 6 || performance.now() - t.t > 600) return; const m = items[t.i]; if(!m) return;
-  if(PHONE() && e.pointerType === 'touch'){ rotArm = t.sel && pxSize(m.mesh) >= TURN_PX ? m : null; if(t.sel && !rotArm) toast('dichterbij zoomen om te draaien', 1800); }   // phone: turning only after a second tap, and only close up
+  if(PHONE() && e.pointerType === 'touch'){ rotArm = t.sel && pxSize(m.mesh) >= TURN_PX ? m : null; if(!t.sel) selAt = performance.now(); if(t.sel && !rotArm) toast('dichterbij zoomen om te draaien', 1800); }   // phone: turning only after a second tap, and only close up
   showDims(m); });
 [rotL, rotR].forEach(el=>{
   el.addEventListener('pointerdown', e=>{ if(!dimM || !el.classList.contains('on')) return; e.preventDefault(); e.stopPropagation(); dimM.spin = null; rotDrag = {m:dimM, x0:e.clientX, r0:dimM.mesh.rotation.y, id:e.pointerId, dir: el === rotL ? -1 : 1, t0:performance.now(), moved:false}; try{ el.setPointerCapture(e.pointerId); }catch(_){} controls.enabled = false; });
@@ -2982,9 +2986,10 @@ $('env').addEventListener('click', e=>{ const o = e.target.closest('.opt'); if(!
 
 /* touch: calmer hands. A finger moves the camera at about half the mouse's gain, zoom and pan a little slower, and the glide after letting go
    is shorter, so a quick swipe doesn't throw the view away */
-{ const coarse = matchMedia('(pointer:coarse)'), tune = () => { const c = coarse.matches;
-    controls.rotateSpeed = c ? 0.32 : 1; controls.zoomSpeed = c ? 0.5 : 1; controls.panSpeed = c ? 0.42 : 1; controls.dampingFactor = c ? 0.16 : 0.05; };
-  tune(); coarse.addEventListener('change', tune); }
+var tuneTouch;
+{ const coarse = matchMedia('(pointer:coarse)'); tuneTouch = () => { const c = coarse.matches;
+    controls.rotateSpeed = c ? 0.5 : 1; controls.zoomSpeed = c ? 0.7 : 1; controls.panSpeed = c ? 0.6 : 1; controls.dampingFactor = c ? 0.09 : 0.05; };
+  tuneTouch(); coarse.addEventListener('change', tuneTouch); }
 
 /* the way back: every framed start view is remembered; once the camera has wandered well away from it, a "terug" pill appears next to play */
 var camHome = null;
