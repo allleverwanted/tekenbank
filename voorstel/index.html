@@ -3309,13 +3309,19 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
       await wait(500); const p = pills(); if(p.length < 12 || !bar.clientWidth) return;
       bar.scrollTo({left: centerOn(p[10]), behavior: 'auto'}); await wait(80);
       spot = fing(0); if(cur) place(cur); await wait(1000);   // a finger on the bar, at November
-      const a = centerOn(p[10]), b = centerOn(p[4]), t0 = performance.now(), D = 1900;   // a swipe: the bar slides on to May, fast at first, then slowing
-      await new Promise(res => (function f(now){ if(my !== token){ res(); return; } const k = Math.min(1, (now - t0)/D), e = 1 - Math.pow(1 - k, 3);
-        bar.scrollLeft = a + (b - a)*e; spot = fing(0); if(cur) place(cur, 'follow'); if(k < 1) requestAnimationFrame(f); else res(); })(t0));
+      const a = centerOn(p[10]), b = centerOn(p[4]), A = 150, T1 = 320, R = Math.max(40, (a - b) - A), v0 = 2*A/T1, tau = R/v0, frame = () => new Promise(r => requestAnimationFrame(r));   // a real swipe: the finger pulls the bar along, lets go, and the bar glides on, slowing down
+      bar.style.scrollSnapType = 'none';
+      let t0 = performance.now(), now = t0;   // 1) the finger moves right with the bar, speeding up
+      while(my === token && now - t0 < T1){ const k = (now - t0)/T1, dx = A*k*k; bar.scrollLeft = a - dx; spot = fing(dx); if(cur) place(cur, 'follow'); await frame(); now = performance.now(); }
+      if(my !== token) return;
+      bar.scrollLeft = a - A; spot = fing(A); if(cur) place(cur, 'follow'); t0 = performance.now();
+      spot = fing(0); if(cur) place(cur);   // 2) the finger lifts: the light settles back in the middle while the bar keeps gliding
+      while(my === token){ const t = performance.now() - t0, sl = R*(1 - Math.exp(-t/tau)); bar.scrollLeft = a - A - sl; if(sl > R*0.997 || t > 2600) break; await frame(); }
+      if(my === token) bar.scrollLeft = b;
       if(my !== token) return; setM(4); await wait(900);
       const c = bar.getBoundingClientRect().left + bar.clientWidth/2, jul = [...bar.querySelectorAll('.mo[data-m="6"]')].sort((x, y) => Math.abs(x.getBoundingClientRect().left - c) - Math.abs(y.getBoundingClientRect().left - c))[0];
       if(jul){ spot = [box(jul)]; if(cur) place(cur); await wait(600); if(my === token){ jul.click(); } await wait(2200); }   // and a tap on July
-    } finally{ spot = null; state.month = was; applySeason(); try{ centerMonth(true); }catch(_){ } } };
+    } finally{ bar.style.scrollSnapType = ''; spot = null; state.month = was; applySeason(); try{ centerMonth(true); }catch(_){ } } };
   const playOn = on => [q('#play'), q('#back')].forEach(b => b && (b.classList.toggle('ihlr', on), b.classList.toggle('ipulse', on)));
   const glyphs = () => [q('#back'), q('#play')].filter(Boolean).flatMap(b => [...b.querySelectorAll('svg')].filter(s => s.getBoundingClientRect().width > 0).map(s => ({...box(s), glyph:s, round:true})));
   const STEPS = () => [
