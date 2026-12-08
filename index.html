@@ -3228,18 +3228,22 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
     if(Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 1){ nt.classList.add(dx > 0 ? 'r' : 'l'); nt.style.top = Math.max(12, Math.min(bh - 22, ty - bt - 5)) + 'px'; }
     else { nt.classList.add(dy > 0 ? 'b' : 't'); nt.style.left = Math.max(14, Math.min(bw - 24, tx - bl - 5)) + 'px'; }
   }
+  let T2 = 0, PL = null;   // PL: the old subject's clean-up, waiting for the light to be on its way
+  const runPL = () => { const f = PL; PL = null; if(f) try{ f(); }catch(_){ } };
   function show(n){
-    token++; if(cur && cur.leave) try{ cur.leave(); }catch(_){ }
-    i = n; cur = steps[i]; if(!cur){ end(); return; }
-    B.classList.remove('on'); clearTimeout(T);
-    T = setTimeout(()=>{
+    token++; runPL(); const prev = cur; i = n; cur = steps[i]; clearTimeout(T); clearTimeout(T2); PL = prev && prev.leave ? prev.leave : null;
+    if(!cur){ end(); return; }
+    B.classList.remove('on'); cur.t0 = performance.now() + 700;
+    place(cur);   // the light leaves first: it is already on its way while the old subject is put away
+    T = setTimeout(runPL, 380);
+    T2 = setTimeout(()=>{
       if(cur.enter) try{ cur.enter(); }catch(_){ }
-      T = setTimeout(()=>{ B.querySelector('p').textContent = cur.text; B.querySelector('.k').textContent = (i + 1) + '/' + steps.length; B.querySelector('.n').textContent = i === steps.length - 1 ? 'klaar' : 'volgende';
-        B.classList.add('on'); cur.t0 = performance.now(); place(cur); }, 420);
-    }, 200);
+      B.querySelector('p').textContent = cur.text; B.querySelector('.k').textContent = (i + 1) + '/' + steps.length; B.querySelector('.n').textContent = i === steps.length - 1 ? 'klaar' : 'volgende';
+      B.classList.add('on'); place(cur, 'live');
+    }, 640);
   }
   (function follow(){ if(window.tbIntroRunning && cur && cur.track && B.classList.contains('on') && performance.now() - (cur.t0 || 0) > 750) place(cur, 'follow'); requestAnimationFrame(follow); })();   // a subject that moves by itself keeps its light, frame by frame
-  function end(){ token++; window.tbIntroRunning = false; clearTimeout(T); if(cur && cur.leave) try{ cur.leave(); }catch(_){ } cur = null; B.classList.remove('on'); R.classList.remove('on'); HG.style.opacity = '0'; bm = null; if(bmRaf) cancelAnimationFrame(bmRaf); bmRaf = 0; }
+  function end(){ token++; window.tbIntroRunning = false; clearTimeout(T); clearTimeout(T2); runPL(); if(cur && cur.leave) try{ cur.leave(); }catch(_){ } cur = null; B.classList.remove('on'); R.classList.remove('on'); HG.style.opacity = '0'; bm = null; if(bmRaf) cancelAnimationFrame(bmRaf); bmRaf = 0; }
   B.querySelector('.n').addEventListener('click', ()=> show(i + 1)); B.querySelector('.s').addEventListener('click', end);
   addEventListener('resize', ()=>{ if(window.tbIntroRunning && cur && B.classList.contains('on')) place(cur, true); });
   addEventListener('keydown', e=>{ if(window.tbIntroRunning && e.key === 'Escape') end(); });
