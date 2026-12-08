@@ -3214,77 +3214,88 @@ function walkOut(p, obs, goal){
     _c.copy(bg); if(sky.visible) _c.lerp(skyMat.uniforms.top.value, Math.min(1, skyMat.uniforms.op.value)*0.85);
     const hx = '#' + _c.getHexString(); if(hx === last) return; last = hx; meta.setAttribute('content', hx); document.documentElement.style.background = hx; document.body.style.background = hx; }catch(_){} }, 500); }
 
-/* ============================================================ INTRO: the grouped functions, pointed out one by one in white balloons */
-window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its own steps; they come last
+/* ============================================================ INTRO: the grouped functions, pointed out one by one in a white balloon */
+window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its own steps; they come before the last one
 (function(){
+  const DIM = 0.18;   // how far everything but the subject fades: black over a day scene, white over a dark one
   const css = document.createElement('style'); css.textContent = `
-  #introRing{position:fixed;z-index:89;pointer-events:none;border-radius:10px;box-shadow:0 0 0 1px #fff,0 0 0 3px #000;opacity:0;transition:opacity .25s,left .3s,top .3s,width .3s,height .3s}
+  #introRing{position:fixed;z-index:89;pointer-events:none;border-radius:10px;opacity:0;transition:opacity .35s,left .35s,top .35s,width .35s,height .35s}
   #introRing.on{opacity:1}
-  #intro{position:fixed;z-index:90;box-sizing:border-box;width:min(290px,calc(100vw - 24px));padding:10px 14px 8px;background:#fff;color:#000;border:1px solid #000;font:14px/1.4 var(--font,system-ui);opacity:0;transform:translateY(4px);transition:opacity .22s,transform .22s}
-  #intro.on{opacity:1;transform:none}
+  #intro{position:fixed;z-index:90;box-sizing:border-box;width:min(300px,calc(100vw - 24px));padding:10px 14px 8px;background:#fff;color:#000;border:1px solid #000;font:14px/1.4 var(--font,system-ui);opacity:0;transition:opacity .25s,left .3s,top .3s}
+  #intro.on{opacity:1}
   #intro p{margin:0 0 6px}
   #intro .ib{display:flex;justify-content:space-between;align-items:center;gap:12px}
   #intro button{all:unset;cursor:pointer;color:#000;text-decoration:underline;text-underline-offset:3px;padding:8px 2px;font:inherit;-webkit-tap-highlight-color:transparent}
   #intro .n{margin-left:auto}
   #intro .k{opacity:.55;font-size:12px}
   #intro .nt{position:absolute;width:10px;height:10px;background:#fff;border:solid #000;border-width:0;transform:rotate(45deg);display:none}
-  #intro.up .nt{display:block;bottom:-6px;border-width:0 1px 1px 0} #intro.down .nt{display:block;top:-6px;border-width:1px 0 0 1px}`;
+  #intro .nt.b{display:block;bottom:-6px;border-width:0 1px 1px 0} #intro .nt.t{display:block;top:-6px;border-width:1px 0 0 1px}
+  #intro .nt.r{display:block;right:-6px;border-width:1px 1px 0 0} #intro .nt.l{display:block;left:-6px;border-width:0 0 1px 1px}
+  html .card.ihl{translate:0 -4px;transition:translate .25s ease-out} html .card.ihl .gt{background:var(--g);color:#fff}`;
   document.head.appendChild(css);
   const B = document.createElement('div'); B.id = 'intro'; B.setAttribute('role', 'dialog'); B.setAttribute('aria-live', 'polite');
   B.innerHTML = '<p></p><div class="ib"><button type="button" class="s">overslaan</button><span class="k"></span><button type="button" class="n">volgende</button></div><i class="nt"></i>';
   const R = document.createElement('div'); R.id = 'introRing'; document.body.append(R, B);
   const q = sel => document.querySelector(sel), vis = el => el && el.offsetParent !== null && el.getBoundingClientRect().width > 0;
   const mob = () => document.documentElement.classList.contains('m');
-  const openGt = fp => { const b = q('#tabbar .gt[data-fp="' + fp + '"]'); if(b && b.getAttribute('aria-pressed') !== 'true') b.click(); };
-  const closeGt = () => { const b = q('#tabbar .gt[aria-pressed="true"]'); if(b) b.click(); };
   const tapDesc = () => matchMedia('(pointer:coarse)').matches;
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  let token = 0;
+  const lightTabs = async () => { const my = token, cards = [...document.querySelectorAll('#tabbar .card')].filter(c => !c.querySelector('.gt[aria-pressed="true"]')).slice(0, 3);
+    for(const c of cards){ if(my !== token) break; c.classList.add('ihl'); await wait(950); c.classList.remove('ihl'); } };
+  const wiggle = async () => { const my = token, was = state.month; for(const m of [2, 5, 8, 11, 0]){ if(my !== token) break; state.month = m; applySeason(); await wait(520); } state.month = was; applySeason(); };
   const STEPS = () => [
-    {el:'#tabbar .titles', enter:()=>openGt('fpArr') , leave:closeGt,
-      text:'De knoppen onderaan. Trek er één omhoog: opstelling, familie, materiaal, omgeving, publiek en camera. Elke groep houdt zijn eigen schuiven bij elkaar.'},
-    {el:'#presetsWrap', enter:()=>{ if(mob()) openGt('fpOut'); }, leave:()=>{ if(mob()) closeGt(); },
-      text:'Presets: tik een nummer om een bewaarde opstelling terug te halen. Met + bewaar je de huidige. De schakel kopieert een link met al je presets.' + (mob() ? ' Je vindt ze onder opslaan.' : '')},
-    {el:'#play',
-      text:'Speel en pauzeer: de simulatie laat opstelling, vormen, materiaal en omgeving vanzelf wisselen.' + (q('#back') ? ' De pijl ernaast gaat een stap terug.' : '')},
-    {el:'#lgrip', text:'De holte op de rechterrand opent de legende: wat elke knop en toets doet.'},
-    {el:'#cap', alt:'#view', text:'De rode tekst benoemt wat je nu ziet: de opstelling, de familie, de omgeving.'},
-    {el:'#view', center:true,
-      text: tapDesc() ? 'Zoomen: knijp. Draaien: sleep op de achtergrond. Een vorm verplaats je door hem eerst te tikken en dan te slepen; tik hem dichtbij nog eens om hem te draaien.'
-                      : 'Zoomen: scrollen. Draaien: slepen op de achtergrond. Een vorm verplaats je door hem te slepen; dubbelklik de grond voor een overzicht.'},
-  ];
-  let steps = [], i = -1, cur = null, T = 0, running = false;
+    {center:true, text:'Een korte rondleiding door de functies van deze pagina.'},
+    {el:'#tabbar .titles', enter:lightTabs, leave:()=>document.querySelectorAll('#tabbar .card.ihl').forEach(c=>c.classList.remove('ihl')),
+      text:'Instellingen: de knoppen onderaan. Elke groep heeft zijn eigen parameters, sliders en keuzes. Experimenteer er vrij mee: dit is de kern van de pagina.'},
+    {el:'#months', enter:wiggle, text:'Onder de instellingen vind je de maanden: het seizoen en het licht veranderen mee.'},
+    {el:'#play', text:'Speel en pauzeer: de simulatie laat alles vanzelf wisselen.' + (q('#back') ? ' De pijl naar links brengt je terug naar de vorige configuratie.' : '')},
+    mob() ? null : {el:'#presetsWrap', text:'Presets: tik een nummer om een bewaarde opstelling terug te halen. Met + bewaar je de huidige. De schakel kopieert een link met al je presets.'},
+    {el:'#lgrip', text:'De uitsparing op de rechterrand legt elke functie nog eens uit, en bevat de tekst die het project kadert.'},
+  ].filter(Boolean);
+  const LAST = () => ({center:true, text: tapDesc() ? 'Interactie. Zoomen: knijp. Draaien: sleep op de achtergrond. Een vorm verplaats je door hem eerst te tikken en dan te slepen; tik hem dichtbij nog eens om hem te draaien.'
+                                            : 'Interactie. Zoomen: scrollen. Draaien: slepen op de achtergrond. Een vorm verplaats je door hem te slepen; dubbelklik de grond voor een overzicht.'});
+  let steps = [], i = -1, cur = null, T = 0;
+  window.tbIntroRunning = false;
+  function target(st){
+    if(st.center) return null;
+    if(st.rect){ const r = st.rect(); return r && r.width > 0 ? r : null; }
+    const el = q(st.el); return vis(el) ? el.getBoundingClientRect() : null;
+  }
   function place(st){
-    let el = q(st.el); if(!vis(el) || (st.el === '#cap' && el.hidden)) el = st.alt ? q(st.alt) : null; if(!vis(el)) el = null;
-    const W = innerWidth, H = innerHeight, bw = B.offsetWidth, bh = B.offsetHeight;
-    if(!el || st.center || st.el === '#view'){
-      R.classList.remove('on'); B.classList.remove('up', 'down');
-      B.style.left = Math.max(12, (W - bw)/2) + 'px'; B.style.top = Math.max(12, H*0.34 - bh/2) + 'px'; return; }
-    const r = el.getBoundingClientRect(), pad = 5;
-    Object.assign(R.style, {left:(r.left - pad) + 'px', top:(r.top - pad) + 'px', width:(r.width + 2*pad) + 'px', height:(r.height + 2*pad) + 'px'}); R.classList.add('on');
-    const above = r.top > H/2, cx = r.left + r.width/2, left = Math.max(12, Math.min(W - bw - 12, cx - bw/2));
-    B.style.left = left + 'px'; B.style.top = (above ? Math.max(12, r.top - bh - 16) : Math.min(H - bh - 12, r.bottom + 16)) + 'px';
-    B.classList.toggle('up', above); B.classList.toggle('down', !above); B.querySelector('.nt').style.left = Math.max(14, Math.min(bw - 24, cx - left - 5)) + 'px';
+    const W = innerWidth, H = innerHeight, bw = B.offsetWidth, bh = B.offsetHeight, r = target(st);
+    const bl = Math.max(12, (W - bw)/2), bt = Math.max(12, (H - bh)/2 - H*0.04);
+    B.style.left = bl + 'px'; B.style.top = bt + 'px';
+    const dark = document.body.classList.contains('dk') || (typeof isDark === 'function' && isDark()), col = dark ? '255,255,255' : '0,0,0';
+    const nt = B.querySelector('.nt'); nt.className = 'nt'; nt.style.left = nt.style.top = '';
+    if(!r){ Object.assign(R.style, {left:(W/2) + 'px', top:(H/2) + 'px', width:'0px', height:'0px', boxShadow:'0 0 0 200vmax rgba(' + col + ',' + DIM + ')'}); R.classList.add('on'); return; }
+    const pad = 5; Object.assign(R.style, {left:(r.left - pad) + 'px', top:(r.top - pad) + 'px', width:(r.width + 2*pad) + 'px', height:(r.height + 2*pad) + 'px', boxShadow:'0 0 0 200vmax rgba(' + col + ',' + DIM + ')'}); R.classList.add('on');
+    const tx = r.left + r.width/2, ty = r.top + r.height/2, cx = bl + bw/2, cy = bt + bh/2, dx = (tx - cx)/(bw/2), dy = (ty - cy)/(bh/2);
+    if(Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 1){ nt.classList.add(dx > 0 ? 'r' : 'l'); nt.style.top = Math.max(12, Math.min(bh - 22, ty - bt - 5)) + 'px'; }
+    else { nt.classList.add(dy > 0 ? 'b' : 't'); nt.style.left = Math.max(14, Math.min(bw - 24, tx - bl - 5)) + 'px'; }
   }
   function show(n){
-    if(cur && cur.leave) try{ cur.leave(); }catch(_){ }
+    token++; if(cur && cur.leave) try{ cur.leave(); }catch(_){ }
     i = n; cur = steps[i]; if(!cur){ end(); return; }
-    B.classList.remove('on'); R.classList.remove('on'); clearTimeout(T);
+    B.classList.remove('on'); clearTimeout(T);
     T = setTimeout(()=>{
       if(cur.enter) try{ cur.enter(); }catch(_){ }
       T = setTimeout(()=>{ B.querySelector('p').textContent = cur.text; B.querySelector('.k').textContent = (i + 1) + '/' + steps.length; B.querySelector('.n').textContent = i === steps.length - 1 ? 'klaar' : 'volgende';
         B.classList.add('on'); place(cur); requestAnimationFrame(()=>place(cur)); }, 420);
-    }, 260);
+    }, 200);
   }
-  function end(){ running = false; clearTimeout(T); if(cur && cur.leave) try{ cur.leave(); }catch(_){ } cur = null; B.classList.remove('on', 'up', 'down'); R.classList.remove('on'); try{ localStorage.setItem('tb-intro-v1', '1'); }catch(_){ } }
+  function end(){ token++; window.tbIntroRunning = false; clearTimeout(T); if(cur && cur.leave) try{ cur.leave(); }catch(_){ } cur = null; B.classList.remove('on'); R.classList.remove('on'); }
   B.querySelector('.n').addEventListener('click', ()=> show(i + 1)); B.querySelector('.s').addEventListener('click', end);
-  addEventListener('resize', ()=>{ if(running && cur && B.classList.contains('on')) place(cur); });
-  addEventListener('keydown', e=>{ if(running && e.key === 'Escape') end(); });
-  window.tbIntro = function(){ if(running) return; running = true; steps = STEPS().concat((window.tbIntroExtra || []).map(s => typeof s === 'function' ? s() : s)); show(0); };
+  addEventListener('resize', ()=>{ if(window.tbIntroRunning && cur && B.classList.contains('on')) place(cur); });
+  addEventListener('keydown', e=>{ if(window.tbIntroRunning && e.key === 'Escape') end(); });
+  window.tbIntro = function(){ if(window.tbIntroRunning) return; window.tbIntroRunning = true;
+    steps = STEPS().concat((window.tbIntroExtra || []).map(s => typeof s === 'function' ? s() : s), [LAST()]); show(0); };
   const again = document.createElement('button'); again.type = 'button'; again.className = 'link'; again.id = 'introAgain'; again.textContent = 'uitleg opnieuw tonen';
   again.addEventListener('click', ()=>{ setLegend(false); setTimeout(()=>window.tbIntro(), 500); });
   const lg = q('#legend'); if(lg) lg.insertBefore(again, lg.firstChild);
-  // once, at the first visit, as soon as nothing else (the hosting page's gate) lies over the scene
-  let seen = false; try{ seen = !!localStorage.getItem('tb-intro-v1'); }catch(_){ }
-  if(!seen && !document.body.classList.contains('kids')){ const w = setInterval(()=>{ const g = document.getElementById('gate'); if(g && !g.hidden) return; if(!document.getElementById('tabbar').children.length) return; clearInterval(w); setTimeout(()=>window.tbIntro(), 1800); }, 600); }
+  // shown at the first visit and then at every fifth load of the page, once nothing else (the hosting page's gate) lies over the scene
+  let n = 0; try{ n = (+localStorage.getItem('tb-intro-n') || 0) + 1; localStorage.setItem('tb-intro-n', String(n)); }catch(_){ n = 1; }
+  if(n % 5 === 1 && !document.body.classList.contains('kids')){ const w = setInterval(()=>{ const g = document.getElementById('gate'); if(g && !g.hidden) return; if(!document.getElementById('tabbar').children.length) return; clearInterval(w); setTimeout(()=>window.tbIntro(), 1800); }, 600); }
 })();
 
 
@@ -3598,11 +3609,26 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
     inner.addEventListener('pointerup', end); inner.addEventListener('pointercancel', end);
   });
   addEventListener('keydown', e=>{ if(e.key === 'Escape' && outCard && outCard.out) closeCard(outCard); });
-  // with a page open the scene behind it holds still: a drag on the background does not turn the model (zooming still works)
-  document.addEventListener('pointerdown', e=>{ if(outCard && outCard.out && !dragging && e.target && e.target.tagName === 'CANVAS') e.stopPropagation(); }, true);
-  // the last step of the app's own intro: the pages on the left
-  (window.tbIntroExtra = window.tbIntroExtra || []).push(()=>({el: '.bl-tab', text: 'Links liggen de bladen met de tekst van het voorstel. Trek een tab open; verwijzingen in de tekst tonen het voorbeeld in de simulatie, en sluiten brengt je terug.',
-    enter: ()=>{ const c = cards[0]; animTo(c, Math.round(L.pw * 0.1)); }, leave: ()=>{ const c = cards[0]; if(!c.out) animTo(c, L.bd); }}));
+  // with a page open the legend cannot be pulled out from the right edge (the two would meet in the middle)
+  { const lgr = document.getElementById('lgrip'); if(lgr) lgr.addEventListener('pointerdown', e=>{ if(outCard && outCard.out){ e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+    const _sl = setLegend; setLegend = function(on){ if(on && outCard && outCard.out) return; return _sl(on); }; }
+  // a page that is only a sliver out (20 % of the screen at most) closes by itself after three seconds
+  const sliver = new Map();
+  setInterval(()=>{
+    if(window.tbIntroRunning) { sliver.clear(); return; }
+    cards.forEach(c=>{
+      const part = c.edge > L.bd + 2 && c.edge <= innerWidth * 0.2 + 2 && !c.peeking && !(dragging && dragging.c === c);
+      if(!part){ sliver.delete(c); return; }
+      if(!sliver.has(c)) sliver.set(c, performance.now());
+      else if(performance.now() - sliver.get(c) > 3000){ sliver.delete(c); closeCard(c, true); }
+    });
+  }, 400);
+  // the last-but-one step of the app's own intro: the pages on the left, three tabs pulled out to different widths (20 % at most)
+  (window.tbIntroExtra = window.tbIntroExtra || []).push(()=>({
+    rect: ()=>{ const rs = cards.slice(0, 3).map(c=>c.tab.getBoundingClientRect()), l = Math.min(...rs.map(r=>r.left)), t = Math.min(...rs.map(r=>r.top)), r2 = Math.max(...rs.map(r=>r.right)), b2 = Math.max(...rs.map(r=>r.bottom)); return {left: l, top: t, width: r2 - l, height: b2 - t}; },
+    text: 'Links liggen de bladen met de tekst van het voorstel, elk achter een eigen tab. Trek een tab open om te lezen; verwijzingen in de tekst tonen het voorbeeld in de simulatie.',
+    enter: ()=>{ [0.2, 0.13, 0.07].forEach((f, k)=>{ const c = cards[k]; if(c) setTimeout(()=>animTo(c, Math.min(L.pw, Math.round(innerWidth * f))), k * 450); }); },
+    leave: ()=>{ cards.slice(0, 3).forEach(c=>{ if(!c.out) animTo(c, L.bd); }); }}));
   // clicking beside the page closes it only when repeated: three short clicks within 2 s.
   // One click, or dragging to orbit the model, leaves the page open (also half open); two would be the app's own double-click.
   let bes = null, besN = 0, besT = 0;
