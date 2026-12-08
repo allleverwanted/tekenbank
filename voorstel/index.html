@@ -3236,7 +3236,7 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
   #introRing{position:fixed;left:0;top:0;z-index:89;pointer-events:none;opacity:0;transition:opacity .5s} #introRing .mw{x:0;y:0}
   #introRing.on{opacity:1}
   #intro{position:fixed;z-index:90;box-sizing:border-box;width:min(300px,calc(100vw - 24px));padding:10px 14px 8px;background:#fff;color:#000;border:1px solid #000;font:14px/1.4 var(--font,system-ui);opacity:0;transition:opacity .25s,left .3s,top .3s}
-  #intro.on{opacity:1}
+  #intro{pointer-events:none} #intro.on{opacity:1;pointer-events:auto}
   #intro p{margin:0 0 6px}
   #intro .ib{display:flex;justify-content:space-between;align-items:center;gap:12px}
   #intro button{all:unset;cursor:grab;color:#000;text-decoration:underline;text-underline-offset:3px;padding:8px 2px;font:inherit;-webkit-tap-highlight-color:transparent}
@@ -3300,10 +3300,19 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
     await wait(700);
     for(const c of cards){ if(my !== token) break; c.classList.add('ihl'); await wait(300); spot = [cardBox(c)]; if(cur) place(cur); await wait(2200); c.classList.remove('ihl'); await wait(300); }
     if(my === token){ spot = null; } };
-  const wiggle = async () => { const my = token, was = state.month; let m = (was ?? new Date().getMonth());   // every month in turn, one second each, back to where it was
-    const mo = () => [...document.querySelectorAll('#months .mo')];
-    try{ await wait(700); for(let k = 0; k < 12 && my === token; k++){ m = (m + 1) % 12; state.month = m; applySeason(); const el = mo()[m]; if(el && vis(el)){ spot = [box(el)]; if(cur) place(cur); } await wait(1000); } }   // the light, and the balloon's tail, travel along with the month
-    finally{ spot = null; state.month = was; applySeason(); } };
+  const wiggle = async () => { const my = token, was = state.month, mo = () => [...document.querySelectorAll('#months .mo')];
+    const setM = m => { if(state.month !== m){ state.month = m; applySeason(); } };
+    try{
+      await wait(500); let els = mo(); if(els.length < 11) return;
+      spot = [box(els[10])]; setM(10); if(cur) place(cur); await wait(1300);   // the light takes November: the bar is grabbed there
+      const a = box(els[10]), b = box(els[4]), t0 = performance.now(), D = 3600;   // dragged to May, over the other months
+      await new Promise(res => (function f(now){ if(my !== token){ res(); return; } const k = Math.min(1, (now - t0)/D), e = k < 0.5 ? 2*k*k : 1 - Math.pow(-2*k + 2, 2)/2;
+        spot = [{left: a.left + (b.left - a.left)*e, top: a.top, width: a.width, height: a.height, radius: a.radius}];
+        const cx = spot[0].left + a.width/2; let best = 10, bd = 1e9; els.forEach((el, n) => { const r = el.getBoundingClientRect(), d = Math.abs(r.left + r.width/2 - cx); if(d < bd){ bd = d; best = n; } }); setM(best);
+        if(cur) place(cur, 'follow'); if(k < 1) requestAnimationFrame(f); else res(); })(t0));
+      if(my !== token) return; await wait(900);
+      els = mo(); spot = [box(els[6])]; if(cur) place(cur); await wait(500); setM(6); await wait(2200);   // and a tap on July
+    } finally{ spot = null; state.month = was; applySeason(); } };
   const playOn = on => [q('#play'), q('#back')].forEach(b => b && (b.classList.toggle('ihlr', on), b.classList.toggle('ipulse', on)));
   const glyphs = () => [q('#back'), q('#play')].filter(Boolean).flatMap(b => [...b.querySelectorAll('svg')].filter(s => s.getBoundingClientRect().width > 0).map(s => ({...box(s), glyph:s, round:true})));
   const STEPS = () => [
@@ -3379,11 +3388,11 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
     }, 640);
   }
   (function follow(){ if(window.tbIntroRunning && cur && cur.track && B.classList.contains('on') && performance.now() - (cur.t0 || 0) > (cur.followAfter ?? 750)) place(cur, 'follow'); requestAnimationFrame(follow); })();   // a subject that moves by itself keeps its light, frame by frame
-  function end(){ token++; window.tbIntroRunning = false; dkLock = null; hideTail(); thaw(); clearTimeout(T); clearTimeout(T2); runPL(); if(cur && cur.leave) try{ cur.leave(); }catch(_){ } cur = null; B.classList.remove('on'); R.classList.remove('on'); HG.style.opacity = '0'; bm = null; if(bmRaf) cancelAnimationFrame(bmRaf); bmRaf = 0; }
+  function end(){ token++; window.tbIntroRunning = false; dkLock = null; hideTail(); thaw(); clearTimeout(T); clearTimeout(T2); runPL(); if(cur && cur.leave) try{ cur.leave(); }catch(_){ } cur = null; B.classList.remove('on'); R.classList.remove('on'); setTimeout(()=>{ if(!window.tbIntroRunning) R.style.visibility = 'hidden'; }, 800); HG.style.opacity = '0'; bm = null; if(bmRaf) cancelAnimationFrame(bmRaf); bmRaf = 0; }
   B.querySelector('.n').addEventListener('click', ()=> show(i + 1)); B.querySelector('.s').addEventListener('click', end);
   addEventListener('resize', ()=>{ if(window.tbIntroRunning && cur && B.classList.contains('on')) place(cur, true); });
   addEventListener('keydown', e=>{ if(window.tbIntroRunning && e.key === 'Escape') end(); });
-  window.tbIntro = function(from){ if(window.tbIntroRunning) end(); window.tbIntroRunning = true; bm = null; dkLock = (typeof isDark === 'function' && isDark()); freeze();
+  window.tbIntro = function(from){ if(window.tbIntroRunning) end(); window.tbIntroRunning = true; bm = null; dkLock = (typeof isDark === 'function' && isDark()); R.style.visibility = ''; freeze();
     steps = STEPS().concat((window.tbIntroExtra || []).map(s => typeof s === 'function' ? s() : s), [LAST()]);
     { const p = B.querySelector('p'), keep = p.textContent; B.style.height = ''; let mh = 0; steps.forEach(st => { p.textContent = st.text; mh = Math.max(mh, B.offsetHeight); }); p.textContent = keep; B.style.height = mh + 'px'; }   // the balloon keeps one size, the largest any step needs: it never jumps
     show(Math.max(0, Math.min(steps.length - 1, +from || 0))); };
