@@ -1731,7 +1731,24 @@ renderer.domElement.addEventListener('pointerleave', ()=>{ clearTimeout(hoverTim
 function groundPoint(e, h=0){ const r = renderer.domElement.getBoundingClientRect(); mouse.set(((e.clientX-r.left)/r.width)*2-1, -((e.clientY-r.top)/r.height)*2+1); ray.setFromCamera(mouse, camera); const p = new THREE.Vector3();
   groundPlane.constant = -h; const ok = ray.ray.intersectPlane(groundPlane, p); groundPlane.constant = 0; return ok && p.distanceTo(camera.position) < 150 ? p : null; }
 let pressTimer = null;
-renderer.domElement.addEventListener('pointerdown', e=>{ if(e.button!==0) return; const h = pickAt(e); if(!h) return; const gy = camera.isOrthographicCamera ? 0 : Math.max(0, Math.min(h.y, camera.position.y - 0.4)); const gp = groundPoint(e, gy); if(!gp) return;
+// on a phone a finger lands on a form too easily: nothing moves at the first touch.
+// Zoomed out, forms and figures can't be picked up at all (the finger only turns the view). Close enough, a first tap selects a form,
+// only then does a drag move it; a second tap on the selected form, close up, brings the ring to turn it.
+const PHONE = () => NARROW.matches && COARSE;
+const PICK_PX = 26, TURN_PX = 60;
+let pendSel = null, rotArm = null;
+const _pzs = new THREE.Sphere(), _pzb = new THREE.Box3(), _pzv = new THREE.Vector3();
+function pxSize(root){   // the on-screen radius of a form or figure, in pixels
+  if(root.geometry){ if(!root.geometry.boundingSphere) root.geometry.computeBoundingSphere(); root.updateMatrixWorld(); _pzs.copy(root.geometry.boundingSphere).applyMatrix4(root.matrixWorld); }
+  else { _pzb.setFromObject(root); _pzb.getBoundingSphere(_pzs); }
+  const a = scr(_pzs.center); _pzv.setFromMatrixColumn(camera.matrixWorld, 0).normalize().multiplyScalar(_pzs.radius).add(_pzs.center); const b = scr(_pzv);
+  return Math.hypot(a[0] - b[0], a[1] - b[1]); }
+renderer.domElement.addEventListener('pointerdown', e=>{ pendSel = null; if(e.button!==0) return; const h = pickAt(e); if(!h) return;
+  if(e.pointerType === 'touch' && PHONE()){
+    if(pxSize(h.root) < PICK_PX) return;   // too far away: the view turns instead
+    if(h.kind === 'item'){ const i = h.root.userData.item, sel = dimM === items[i] && performance.now() < dimUntil;
+      pendSel = {i, x:e.clientX, y:e.clientY, t:performance.now(), sel};
+      if(!sel) return; } }   // not yet selected: this touch only selects (on release), it doesn't drag const gy = camera.isOrthographicCamera ? 0 : Math.max(0, Math.min(h.y, camera.position.y - 0.4)); const gp = groundPoint(e, gy); if(!gp) return;
   if(hovered){ glow(hovered, false); hovered = null; } clearTimeout(hoverTimer);
   drag = {h, gy, off: h.root.position.clone().sub(gp), moved:false, sx:e.clientX, sy:e.clientY};
   if(h.kind==='item' && animT < 1){ const fm = items[h.root.userData.item]; if(fm){ fm.frozen = true; fm.target.rot.copy(fm.mesh.rotation); fm.target.pos.x = fm.mesh.position.x; fm.target.pos.z = fm.mesh.position.z; settle(); } } renderer.domElement.style.cursor = 'grabbing'; controls.enabled = false; renderer.domElement.setPointerCapture(e.pointerId);
@@ -2493,8 +2510,10 @@ var dimIdx = -1, editIdx = -1, dimWant = false, selA = 0;
 function showDims(m, ms=10000){ dimM = m; dimIdx = items.indexOf(m); dimUntil = performance.now() + ms; } const _db = new THREE.Box3(), _dp = new THREE.Vector3();
 function scr(v){ _dp.copy(v).project(camera); const r = view.getBoundingClientRect(); return [(_dp.x*0.5 + 0.5)*r.width, (-_dp.y*0.5 + 0.5)*r.height, _dp.z]; }
 function cmText(v){ return Math.round(v*100) + ' cm'; }
-renderer.domElement.addEventListener('pointerdown', e=>{ dimTap = drag && drag.h.kind === 'item' ? {i:drag.h.root.userData.item, x:e.clientX, y:e.clientY, t:performance.now()} : null; });
-renderer.domElement.addEventListener('pointerup', e=>{ const t = dimTap; dimTap = null; if(!t || multiAt >= t.t || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 6 || performance.now() - t.t > 600) return; if(items[t.i]) showDims(items[t.i]); });
+renderer.domElement.addEventListener('pointerdown', e=>{ dimTap = drag && drag.h.kind === 'item' ? {i:drag.h.root.userData.item, x:e.clientX, y:e.clientY, t:performance.now(), sel: !!(pendSel && pendSel.sel)} : pendSel ? {...pendSel} : null; });
+renderer.domElement.addEventListener('pointerup', e=>{ const t = dimTap; dimTap = null; if(!t || multiAt >= t.t || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 6 || performance.now() - t.t > 600) return; const m = items[t.i]; if(!m) return;
+  if(PHONE() && e.pointerType === 'touch'){ rotArm = t.sel && pxSize(m.mesh) >= TURN_PX ? m : null; if(t.sel && !rotArm) toast('dichterbij zoomen om te draaien', 1800); }   // phone: turning only after a second tap, and only close up
+  showDims(m); });
 [rotL, rotR].forEach(el=>{
   el.addEventListener('pointerdown', e=>{ if(!dimM || !el.classList.contains('on')) return; e.preventDefault(); e.stopPropagation(); dimM.spin = null; rotDrag = {m:dimM, x0:e.clientX, r0:dimM.mesh.rotation.y, id:e.pointerId, dir: el === rotL ? -1 : 1, t0:performance.now(), moved:false}; try{ el.setPointerCapture(e.pointerId); }catch(_){} controls.enabled = false; });
 });
@@ -2594,7 +2613,8 @@ function tickDims(dt){
   selTick();
   const want = state.dims !== false && !!dimM && (holding || !!rotDrag || now < dimUntil); dimWant = !!dimM && (holding || !!rotDrag || now < dimUntil);
   dimA += ((want ? 1 : 0) - dimA)*Math.min(1, dt*(want ? 20 : 14)); const show = dimA > 0.01 && dimM && dimM.mesh.parent; if(!show) dimAx.ok = false;
-  const still = show && want && !holding && animT >= 1 && !dimM.morph && !dimM.grow;
+  if(rotArm && (rotArm !== dimM || (now > dimUntil && !rotDrag))) rotArm = null;
+  const still = show && want && !holding && animT >= 1 && !dimM.morph && !dimM.grow && (!PHONE() || (rotArm === dimM && (rotDrag || pxSize(dimM.mesh) >= TURN_PX*0.8)));
   rotA += ((still ? 1 : 0) - rotA)*Math.min(1, dt*16); rotL.classList.toggle('on', rotA > 0.5); rotR.classList.toggle('on', rotA > 0.5);
   rotL.style.opacity = rotR.style.opacity = show && !RING_ON() ? (rotA*dimA).toFixed(3) : 0; if(RING_ON()){ rotL.classList.remove('on'); rotR.classList.remove('on'); }
   dimLines.visible = !!show; dimH.style.opacity = dimW.style.opacity = show ? dimA : 0; if(!still) rotZone = null; if(!show){ ringG.visible = false; return; }
@@ -3242,18 +3262,24 @@ function walkOut(p, obs, goal){
   function enterReading(){
     if(holdT){ clearTimeout(holdT); holdT = null; }
     if(readingMode) return; readingMode = true;
+    if(stage2){ clearTimeout(stage2); stage2 = null; pickEnv('wit'); return; }   // back to reading before the forms turned: the saved state still holds
     returnEnv = ENVS[state.env] ? state.env : 'bewolkt';
     returnShade = state.shade; returnMat = state.mat; returnOw = state.ow;
     savedAuto = {autoEnv: state.autoEnv, autoFam: state.autoFam, autoPub: state.autoPub, auto: state.auto};
     ['autoEnv','autoFam','autoPub','auto'].forEach(k=>{ const el = document.getElementById(k); if(el && el.checked){ el.checked = false; el.dispatchEvent(new Event('change')); } });
     pickEnv('wit');
   }
+  // leaving the reading view goes in two steps: first the scene (light, sky) comes back around the forms of the example, still
+  // in their sketch style, so the two can be compared; a few seconds later the forms themselves return to the simulation
+  let stage2 = null;
   function exitReading(){
     if(!readingMode) return; readingMode = false; ex = null;
     pickEnv(returnEnv);
-    if(returnShade !== null){ state.shade = returnShade; } if(returnMat !== null){ state.mat = returnMat; } if(returnOw !== null){ state.ow = returnOw; }
-    try{ refreshMaterials(); syncUI(); }catch(_){ }
-    if(savedAuto){ Object.keys(savedAuto).forEach(k=>{ if(savedAuto[k]){ const el = document.getElementById(k); if(el){ el.checked = true; el.dispatchEvent(new Event('change')); } } }); }
+    stage2 = setTimeout(()=>{ stage2 = null;
+      if(returnShade !== null){ state.shade = returnShade; } if(returnMat !== null){ state.mat = returnMat; } if(returnOw !== null){ state.ow = returnOw; }
+      try{ refreshMaterials(); syncUI(); }catch(_){ }
+      if(savedAuto){ Object.keys(savedAuto).forEach(k=>{ if(savedAuto[k]){ const el = document.getElementById(k); if(el){ el.checked = true; el.dispatchEvent(new Event('change')); } } }); }
+    }, 4000);
   }
   function armResume(){ if(holdT) clearTimeout(holdT); holdT = setTimeout(()=>{ holdT = null; exitReading(); }, 10000); }
 
