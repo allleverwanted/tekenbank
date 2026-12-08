@@ -3322,7 +3322,10 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
       if(my === token) bar.scrollLeft = b;
       if(my !== token) return; setM(4); await wait(900);
       const c = bar.getBoundingClientRect().left + bar.clientWidth/2, jul = [...bar.querySelectorAll('.mo[data-m="6"]')].sort((x, y) => Math.abs(x.getBoundingClientRect().left - c) - Math.abs(y.getBoundingClientRect().left - c))[0];
-      if(jul){ spot = [box(jul)]; if(cur) place(cur); await wait(600); if(my === token){ jul.click(); } await wait(2200); }   // and a tap on July
+      if(jul){ spot = [box(jul)]; if(cur) place(cur); await wait(600); if(my === token){ jul.click(); }
+        const t1 = performance.now(), jb = () => [...bar.querySelectorAll('.mo[data-m="6"]')].sort((x, y) => Math.abs(x.getBoundingClientRect().left - (bar.getBoundingClientRect().left + bar.clientWidth/2)) - Math.abs(y.getBoundingClientRect().left - (bar.getBoundingClientRect().left + bar.clientWidth/2)))[0];
+        while(my === token && performance.now() - t1 < 1400){ const el = jb(); if(el){ spot = [box(el)]; if(cur) place(cur, 'follow'); } await frame(); }   // the light stays on July while the bar glides it to the middle
+        await wait(1000); }   // and a tap on July
     } finally{ bar.style.scrollSnapType = ''; } };   // July stays chosen, with the light on it, until the step is left; only then the month goes back
   const playOn = on => [q('#play'), q('#back')].forEach(b => b && (b.classList.toggle('ihlr', on), b.classList.toggle('ipulse', on)));
   const glyphs = () => [q('#back'), q('#play')].filter(Boolean).flatMap(b => [...b.querySelectorAll('svg')].filter(s => s.getBoundingClientRect().width > 0).map(s => ({...box(s), glyph:s, round:true})));
