@@ -130,6 +130,7 @@
   #presets button,#pAdd{min-width:26px;height:26px;padding:0 6px;border:1px solid var(--ink);border-radius:999px;font-variant-numeric:tabular-nums;touch-action:none;background:var(--paper);transition:background .18s ease-out}
   #presets button:hover,#pAdd:hover{background:var(--hover)}
   #presets button.on{background:var(--ink);color:var(--paper)}
+  @media (pointer:coarse){ #presetsWrap{gap:10px;padding:6px 8px} #presets{gap:10px} #presets button,#pAdd{min-width:40px;height:40px;padding:0 10px;font-size:16px} }   /* a finger needs bigger, further apart presets */
   #presets button.drag{position:relative;z-index:3;transition:none;cursor:grabbing;box-shadow:0 2px 8px rgba(0,0,0,.18)}   /* a preset picked up to move */
   #pAdd{border-style:dashed}
   #bLink{width:30px;height:30px;flex:none;display:flex;align-items:center;justify-content:center;border:1px solid var(--ink);border-radius:999px;background:var(--glass);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);transition:background .18s ease-out}
@@ -395,7 +396,8 @@ body.kids #back{display:none}
 .bl-paper{position:fixed;left:0;top:0;bottom:0;background:var(--paper);color:var(--ink);border-right:1px solid var(--ink);will-change:transform;overflow:hidden;font-family:var(--font)}
 .bl-paper .bl-inner{width:100%;height:100%;overflow-y:auto;padding:calc(18px + env(safe-area-inset-top, 0px)) 26px calc(var(--under, 0px) + 28px) max(20px, env(safe-area-inset-left, 0px));line-height:1.5;font-size:14px;scrollbar-width:none}
 .bl-paper .bl-inner::-webkit-scrollbar{display:none}
-.bl-paper{clip-path:inset(0 0 var(--under, 0px) 0)}   /* the page, its border included, ends at the deck's top line: nothing of it shows in the deck below */
+.bl-paper{clip-path:inset(0 0 var(--under, 0px) 0)}
+.bl-tab::before{content:"";position:absolute;left:-3px;top:0;bottom:0;width:4px;background:var(--paper);pointer-events:none}   /* covers the page's edge line behind the tab, no thin seam */   /* the page, its border included, ends at the deck's top line: nothing of it shows in the deck below */
 .bl-paper .bl-inner{touch-action:pan-y}   /* a sideways swipe in the text moves the page; up and down still scrolls */
 @media (pointer:coarse){ .bl-tab{width:40px} #presetsWrap{left:calc(max(12px, env(safe-area-inset-left, 0px)) + 42px)} }   /* a wider tab: a finger can take it away from the screen edge, where the browser's back swipe lives */
 .bl-paper ol.bl-list{margin:0 0 12px;padding-left:22px}
@@ -3288,7 +3290,9 @@ function walkOut(p, obs, goal){
       if(returnShade !== null){ state.shade = returnShade; } if(returnMat !== null){ state.mat = returnMat; } if(returnOw !== null){ state.ow = returnOw; }
       try{ refreshMaterials(); syncUI(); }catch(_){ }
       // the autos pick up where they were, without the immediate change a click on them gives
-      if(savedAuto){ Object.keys(savedAuto).forEach(k=>{ if(savedAuto[k]){ const el = document.getElementById(k); if(el) el.checked = true; state[k] = true; } }); try{ syncPlay(); }catch(_){ } }
+      // after the reading the simulation always plays again (all cycles); the first change of forms follows shortly, not at once
+      ['autoEnv','autoFam','autoPub','auto'].forEach(k=>{ const el = document.getElementById(k); if(el) el.checked = true; state[k] = true; });
+      try{ autoClock = Math.max(autoClock, 8.5); famT = Math.max(famT, 7.5); syncPlay(); }catch(_){ }
     }, 1800);
   }
   function armResume(){ if(holdT) clearTimeout(holdT); holdT = setTimeout(()=>{ holdT = null; exitReading(); }, 10000); }
