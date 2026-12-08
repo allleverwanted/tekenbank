@@ -3191,7 +3191,7 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
     const pad = soft ? 0 : (o.pad ?? 6), w = r2 - l + 2*pad, h = b2 - t + 2*pad, to = {x:(l + r2)/2, y:(t + b2)/2, w, h, r: (Math.min(w, h) < 140 || list.some(h => h.round)) ? Math.min(w, h)/2 : 38, b: soft ? 64 : (o.blur ?? 9)};
     if(!bm){ bm = {x:to.x, y:to.y, w:0, h:0, r:0, b:2}; HG.style.transition = 'none'; HG.style.opacity = '1'; paintBeam(); HG.getBoundingClientRect(); HG.style.transition = 'opacity .6s ease'; }   // the light starts as a point on the subject
     if(o.follow){ const key = [to.x, to.y, to.w, to.h, to.b].map(v => Math.round(v)).join(); if(key === lastKey) return; lastKey = key; bm = to; paintBeam(); return; }   // repaint the heavy blur only when the light has really moved   // the subject moves by itself: the light is simply where it is
-    const from = {...bm}, ms = live ? 260 : (o.shrink ? 1100 : 600), t0 = performance.now();
+    const from = {...bm}, ms = live ? 260 : (o.shrink ? 1100 : o.vgrow ? 1400 : 600), t0 = performance.now();
     const dip = !soft && !live;   // in flight the light thins out a little; the wide end light does not
     if(dip) HG.style.transition = 'none';
     (function step(now){ const k = Math.min(1, (now - t0)/ms), e = 1 - Math.pow(1 - k, 4), es = 1 - Math.pow(1 - k, 7);   // fast away, a long soft landing; the size settles first, so the light travels as one compact piece on the straight line
@@ -3199,6 +3199,9 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
       if(o.shrink && !live){ const ks = 1 - Math.pow(1 - Math.min(1, k/0.32), 3), kp = 1 - Math.pow(1 - Math.max(0, (k - 0.28)/0.72), 3);   // first the light grows small, then the small light travels
         for(const key of ['x', 'y']) bm[key] = from[key] + (to[key] - from[key])*kp;
         for(const key of ['w', 'h', 'r', 'b']) bm[key] = from[key] + (to[key] - from[key])*ks; }
+      else if(o.vgrow && !live){ const kx = 1 - Math.pow(1 - Math.min(1, k/0.55), 3), ky = 1 - Math.pow(1 - Math.max(0, (k - 0.45)/0.55), 3);   // first across the page, then up and down
+        for(const key of ['x', 'w', 'r', 'b']) bm[key] = from[key] + (to[key] - from[key])*kx;
+        for(const key of ['y', 'h']) bm[key] = from[key] + (to[key] - from[key])*ky; }
       else { for(const key of ['x', 'y']) bm[key] = from[key] + (to[key] - from[key])*e;
         for(const key of ['w', 'h', 'r', 'b']) bm[key] = from[key] + (to[key] - from[key])*es; }
       if(dip) HG.style.opacity = (1 - 0.6*Math.sin(Math.PI*k)).toFixed(3);
@@ -3208,10 +3211,10 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
   const box = el => { const b = el.getBoundingClientRect(); return {left:b.left, top:b.top, width:b.width, height:b.height, radius:getComputedStyle(el).borderRadius}; };
   const boxes = (sel, radius) => [...document.querySelectorAll(sel)].filter(vis).map(e => ({...box(e), ...(radius ? {radius} : {})}));
   const cardBox = c => { const g = c.querySelector('.gt') || c, b = g.getBoundingClientRect(); return {left:b.left, top:b.top, width:b.width, height:b.height, radius:'6px'}; };
-  const cardsLit = () => [...document.querySelectorAll('#tabbar .card')].filter(c => !c.querySelector('.gt[aria-pressed="true"]')).slice(0, 2);   // red, then blue
+  const cardsLit = () => [...document.querySelectorAll('#tabbar .card')].filter(c => !c.querySelector('.gt[aria-pressed="true"]'));   // all of them, from the left: red first
   const lightTabs = async () => { const my = token, cards = cardsLit();
     await wait(700);
-    for(const c of cards){ if(my !== token) break; c.classList.add('ihl'); await wait(300); spot = [cardBox(c)]; if(cur) place(cur); await wait(2600); c.classList.remove('ihl'); await wait(300); }
+    for(const c of cards){ if(my !== token) break; c.classList.add('ihl'); await wait(300); spot = [cardBox(c)]; if(cur) place(cur); await wait(2200); c.classList.remove('ihl'); await wait(300); }
     if(my === token){ spot = null; } };
   const wiggle = async () => { const my = token, was = state.month; let m = (was ?? new Date().getMonth());   // every month in turn, one second each, back to where it was
     try{ await wait(700); for(let k = 0; k < 12 && my === token; k++){ m = (m + 1) % 12; state.month = m; applySeason(); await wait(1000); } }
@@ -3220,9 +3223,9 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
   const glyphs = () => [q('#back'), q('#play')].filter(Boolean).flatMap(b => [...b.querySelectorAll('svg')].filter(s => s.getBoundingClientRect().width > 0).map(s => ({...box(s), glyph:s, round:true})));
   const STEPS = () => [
     {center:true, text:'Een korte rondleiding door de functies van deze pagina.'},
-    {pad:14, blur:10, holes:()=>spot || cardsLit().map(cardBox), enter:lightTabs, leave:()=>{ spot = null; document.querySelectorAll('#tabbar .card.ihl').forEach(c=>c.classList.remove('ihl')); },
+    {pad:14, blur:10, holes:()=>spot || cardsLit().slice(0, 1).map(cardBox), enter:lightTabs, leave:()=>{ spot = null; document.querySelectorAll('#tabbar .card.ihl').forEach(c=>c.classList.remove('ihl')); },
       text:'Instellingen: de knoppen onderaan. Elke groep heeft zijn eigen parameters, sliders en keuzes. Experimenteer er vrij mee: dit is de kern van de pagina.'},
-    {holes:()=>boxes('#months .mo', '999px'), enter:wiggle, text:'Onder de instellingen vind je de maanden: het seizoen en het licht veranderen mee.'},
+    {tailAt:'right', holes:()=>boxes('#months .mo', '999px'), enter:wiggle, text:'Onder de instellingen vind je de maanden: het seizoen en het licht veranderen mee.'},
     {pad:22, blur:12, shrink:true, holes:glyphs, enter:()=>setTimeout(()=>{ if(cur && cur.shrink) playOn(true); }, 450), leave:()=>playOn(false), text:'Speel en pauzeer: de simulatie laat alles vanzelf wisselen.' + (q('#back') ? ' De pijl naar links brengt je terug naar de vorige configuratie.' : '')},
     mob() ? null : {holes:()=>boxes('#presets button, #pAdd, #bLink', '999px'), text:'Presets: tik een nummer om een bewaarde opstelling terug te halen. Met + bewaar je de huidige. De schakel kopieert een link met al je presets.'},
     {holes:()=>boxes('#lgcut', '50%'), text:'De uitsparing op de rechterrand legt elke functie nog eens uit, en bevat de tekst die het project kadert.'},
@@ -3243,17 +3246,18 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
     tArgs = {st, hs};
   }
   // the balloon's tail: long and sharp, from the balloon's edge toward the subject, half the way; its tip drifts after the light with the light's own pace
-  let tArgs = null, tip = null, tLast = 0;
+  let tArgs = null, tip = null, tLast = 0, tHold = 0;   // tHold: until then the tail is drawn in, back into the balloon; it comes out again when the light lands
   function hideTail(){ tip = null; TL.classList.remove('on'); }
   function drawTail(now){
     const a = tArgs, P = TL.querySelector('path'), Ln = TL.querySelector('line');
     if(!a || !B.classList.contains('on')){ hideTail(); return; }
     const r = B.getBoundingClientRect(), bl = r.left, bt = r.top, bw = r.width, bh = r.height, W = innerWidth, H = innerHeight, hs = a.hs;
     const cx = bl + bw/2, cy = bt + bh/2; let gx = cx, gy = cy;   // the goal: the balloon's own centre (no tail) unless a subject lies away from it
-    if(hs.length && !a.st.center){
+    if(hs.length && !a.st.center && now >= tHold){
       const l = Math.min(...hs.map(h => h.left)), t = Math.min(...hs.map(h => h.top)), r2 = Math.max(...hs.map(h => h.left + h.width)), b2 = Math.max(...hs.map(h => h.top + h.height));
       const tx = (l + r2)/2, ty = (t + b2)/2, hw = (r2 - l)/2, hh = (b2 - t)/2; let ax, ay;
-      if(hw > 130 || hh > 130){ ax = Math.max(l + 6, Math.min(cx, r2 - 6)); ay = Math.max(t + 6, Math.min(cy, b2 - 6)); }
+      if(a.st.tailAt === 'right'){ ax = r2 - 4; ay = (t + b2)/2; }   // the months: toward their right end, where play is
+      else if(hw > 130 || hh > 130){ ax = Math.max(l + 6, Math.min(cx, r2 - 6)); ay = Math.max(t + 6, Math.min(cy, b2 - 6)); }
       else { let ux = cx - tx, uy = cy - ty; const d = Math.hypot(ux, uy) || 1; ux /= d; uy /= d; const rr = 1/Math.sqrt((ux/Math.max(1, hw))**2 + (uy/Math.max(1, hh))**2); ax = tx + ux*rr*0.92; ay = ty + uy*rr*0.92; }
       ax = Math.max(2, Math.min(W - 2, ax)); ay = Math.max(2, Math.min(H - 2, ay));
       const dx = ax - cx, dy = ay - cy;
@@ -3279,6 +3283,7 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
   function show(n){
     token++; runPL(); const prev = cur; i = n; cur = steps[i]; clearTimeout(T); clearTimeout(T2); PL = prev && prev.leave ? prev.leave : null;
     if(!cur){ end(); return; }
+    tHold = performance.now() + (cur.shrink ? 1250 : cur.vgrow ? 1500 : 950);
     if(!prev){ B.classList.remove('on'); hideTail(); } cur.t0 = performance.now() + 700;
     place(cur);   // the light leaves first: it is already on its way while the old subject is put away
     T = setTimeout(runPL, 120);
@@ -3294,7 +3299,9 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
   addEventListener('resize', ()=>{ if(window.tbIntroRunning && cur && B.classList.contains('on')) place(cur, true); });
   addEventListener('keydown', e=>{ if(window.tbIntroRunning && e.key === 'Escape') end(); });
   window.tbIntro = function(from){ if(window.tbIntroRunning) end(); window.tbIntroRunning = true; bm = null; dkLock = (typeof isDark === 'function' && isDark()); freeze();
-    steps = STEPS().concat((window.tbIntroExtra || []).map(s => typeof s === 'function' ? s() : s), [LAST()]); show(Math.max(0, Math.min(steps.length - 1, +from || 0))); };
+    steps = STEPS().concat((window.tbIntroExtra || []).map(s => typeof s === 'function' ? s() : s), [LAST()]);
+    { const p = B.querySelector('p'), keep = p.textContent; B.style.height = ''; let mh = 0; steps.forEach(st => { p.textContent = st.text; mh = Math.max(mh, B.offsetHeight); }); p.textContent = keep; B.style.height = mh + 'px'; }   // the balloon keeps one size, the largest any step needs: it never jumps
+    show(Math.max(0, Math.min(steps.length - 1, +from || 0))); };
   window.tbIntroList = () => STEPS().concat((window.tbIntroExtra || []).map(s => typeof s === 'function' ? s() : s), [LAST()]).map(s => s.text);
   window.tbIntroStop = () => { if(window.tbIntroRunning) end(); };
   const again = document.createElement('button'); again.type = 'button'; again.className = 'link'; again.id = 'introAgain'; again.textContent = 'uitleg opnieuw tonen';
