@@ -1236,7 +1236,7 @@ function buildFamily(opts={}){
     let own = genes(512); if(ov.seed){ const sv = seed; resetRnd(ov.seed); own = genes(512); seed = sv; }
     const gene = family.map((f,j)=> f + (own[j]-f)*state.variation);
     const s = procShape(ov.complexity ?? state.complexity, ov.spatial ?? morph.spatial, ov.geo ?? state.geo, gene);
-    const sf = scales[Math.floor(rnd()*scales.length)], unit = sf/100;
+    const sfr = scales[Math.floor(rnd()*scales.length)], sf = ov.sf ?? sfr, unit = sf/100;
     const radius = 0.03 * (ov.tube ?? morph.tube);   // Ø = 60 mm × factor
     const ctrl = resolveCrossings(s.pts.map(p=>new THREE.Vector3(p[0]*unit, p[1]*unit, p[2]*unit)), radius, s.closed);
     const curve = new THREE.CatmullRomCurve3(ctrl, s.closed, 'catmullrom', s.tension);
@@ -3376,29 +3376,65 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
   }
   function armResume(){ if(holdT) clearTimeout(holdT); holdT = setTimeout(()=>{ holdT = null; exitReading(); }, 10000); }
 
-  // ---- exceptions the app itself does not offer, staged for one example only:
+  // ---- exceptions the app itself does not offer, staged for the demo only:
   //      spread: the forms stand further apart (x the usual distance)
-  //      groups: the family splits into clusters, each with its own colour and its own family of forms
-  let ex = null;
+  //      groups: the family splits into clusters, each with its own colour and family of forms; random in number,
+  //              in how many forms each holds, in their size and in where they lie. Shown by "groepen" next to "gemengd";
+  //              they stay as they are (also while the auto-cycles run) until "andere" is pressed.
+  let ex = null, grpSeed = 1;
+  const mkRnd = sd => { let s = (sd*2654435761 + 12345) >>> 0 || 1; return ()=> (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; };
+  const GCOL = ['#e53935', '#1e88e5', '#fdd835', '#43a047', '#8e24aa', '#fb8c00'];
+  function buildGroups(n, seed, Gfix){
+    const r = mkRnd(seed), G = Math.max(1, Math.min(n, Gfix || 2 + Math.floor(r()*4)));   // 2 to 5 groups
+    const w = Array.from({length: G}, ()=> 0.25 + r()*r()*3 + r()*0.6), tw = w.reduce((a, b)=>a + b, 0);
+    const cnt = w.map(x=>Math.max(1, Math.round(x/tw*n)));
+    while(cnt.reduce((a, b)=>a + b, 0) > n){ cnt[cnt.indexOf(Math.max(...cnt))]--; }
+    while(cnt.reduce((a, b)=>a + b, 0) < n){ cnt[Math.floor(r()*G)]++; }
+    const label = []; cnt.forEach((c, g)=>{ for(let k=0; k<c; k++) label.push(g); });
+    for(let i=label.length-1; i>0; i--){ const j = Math.floor(r()*(i + 1)); [label[i], label[j]] = [label[j], label[i]]; }   // forms are spread over the groups at random
+    const cols = GCOL.slice(); for(let i=cols.length-1; i>0; i--){ const j = Math.floor(r()*(i + 1)); [cols[i], cols[j]] = [cols[j], cols[i]]; }
+    const grp = Array.from({length: G}, (_, g)=>({col: cols[g], seed: 4100 + Math.floor(r()*9000), c: 0.15 + r()*0.75, geo: r(), sp: 0.1 + r()*0.8, mult: 0.45 + r()*1.5, spread: 0.55 + r()*1.15, a: 0, d: 0, ph: r()*6.28}));
+    const pts = [];   // centres at random in the whole space, not too close together
+    grp.forEach(g=>{ let best = null, bd = -1; for(let t=0; t<40; t++){ const a = r()*Math.PI*2, d = Math.sqrt(r()), x = Math.cos(a)*d, z = Math.sin(a)*d, md = pts.length ? Math.min(...pts.map(q=>Math.hypot(q.x - x, q.z - z))) : 9; if(md > bd){ bd = md; best = {x, z}; } } pts.push(best); g.x = best.x; g.z = best.z; });
+    return {G, label, grp, cnt};
+  }
+  function applyGroups(gd){
+    const scales = SCALES[state.sc] || SCALES.zit, base = scales.reduce((a, b)=>a + b, 0)/scales.length, kk = {};
+    state.ov = {}; state.multi = false;
+    for(let i=0; i<state.n; i++){ const g = gd.label[i] ?? 0, G = gd.grp[g], k = kk[g] = (kk[g] ?? -1) + 1;
+      state.ov[i] = {seed: G.seed, mat:'kleur', color: G.col, complexity: Math.max(0, Math.min(1, G.c + ((k % 3) - 1)*0.07)), geo: G.geo, spatial: G.sp, sf: Math.max(2, Math.round(base*G.mult*(0.85 + ((k*37) % 10)/33)))}; }
+  }
   const _placeTargets = placeTargets;
   placeTargets = function(){
     _placeTargets();
-    if(!ex || state.arr !== ex.arr || state.n !== ex.n || items.length < 2) return;
+    if(!ex || items.length < 2) return;
+    if(ex.fixed && ex.n !== state.n){ ex.n = state.n; ex.gd = buildGroups(state.n, ex.seed); applyGroups(ex.gd); setTimeout(()=>{ try{ buildFamily(); }catch(_){ } }, 0); return; }
+    if(!ex.fixed && (state.arr !== ex.arr || state.n !== ex.n)) return;
     const big = Math.max(...items.map(m=>Math.max(m.size.x, m.size.z))), c = new THREE.Vector3();
     items.forEach(m=>c.add(m.target.pos)); c.divideScalar(items.length); c.y = 0;
-    if(ex.groups){
-      const G = ex.groups, R = big*3.4;
-      for(let g=0; g<G; g++){
-        const a = g*Math.PI*2/G + 0.5, ctr = new THREE.Vector3(c.x + Math.cos(a)*R, 0, c.z + Math.sin(a)*R);
-        if(state.treeOn){ const d = ctr.clone().sub(TREE_P).setY(0), need = TREE_R + big*2.2; if(d.length() < need){ if(d.lengthSq() < 1e-6) d.set(1, 0, 0); ctr.copy(TREE_P).setY(0).add(d.setLength(need)); } }
-        items.filter((m, i)=>Math.min(G - 1, Math.floor(i*G/items.length)) === g).forEach((m, k)=>{
-          if(m.pin) return; const r = big*0.85*Math.sqrt(k + 0.6), t = k*2.39996;
-          m.target.pos.x = ctr.x + Math.cos(t)*r; m.target.pos.z = ctr.z + Math.sin(t)*r; });
-      }
+    if(ex.gd){
+      const gd = ex.gd, R = big*(ex.fixed ? 4.6 : 3.4), kk = {};
+      const ctr = gd.grp.map(g=>{ const v = new THREE.Vector3(c.x + g.x*R, 0, c.z + g.z*R);
+        if(state.treeOn){ const d = v.clone().sub(TREE_P).setY(0), need = TREE_R + big*2.2; if(d.length() < need){ if(d.lengthSq() < 1e-6) d.set(1, 0, 0); v.copy(TREE_P).setY(0).add(d.setLength(need)); } } return v; });
+      items.forEach((m, i)=>{ const g = gd.label[i] ?? 0, G = gd.grp[g], k = kk[g] = (kk[g] ?? -1) + 1; if(m.pin) return;
+        const r = big*0.85*G.spread*Math.sqrt(k + 0.6), t = k*2.39996 + G.ph;
+        m.target.pos.x = ctr[g].x + Math.cos(t)*r; m.target.pos.z = ctr[g].z + Math.sin(t)*r; });
     }
     if(ex.spread && ex.spread !== 1) items.forEach(m=>{ if(m.pin) return; m.target.pos.x = c.x + (m.target.pos.x - c.x)*ex.spread; m.target.pos.z = c.z + (m.target.pos.z - c.z)*ex.spread; });
     settle();
   };
+  // "groepen" beside "gemengd" in the material panel
+  (function(){
+    const mw = document.getElementById('multiWrap'); if(!mw) return;
+    const lab = document.createElement('label'); lab.className = 'tg'; lab.id = 'grpWrap'; lab.title = 'vormen in groepen, elk met eigen kleur en familie; "andere" husselt ze opnieuw';
+    lab.innerHTML = '<input type="checkbox" id="grp"><i></i>groepen'; mw.after(lab);
+    const sync = ()=>{ lab.style.display = mw.style.display; }; sync(); new MutationObserver(sync).observe(mw, {attributes: true, attributeFilter: ['style']});
+    const cb = lab.querySelector('input');
+    function start(){ grpSeed++; ex = {arr: state.arr, n: state.n, spread: 1, fixed: true, seed: grpSeed, gd: buildGroups(state.n, grpSeed)}; applyGroups(ex.gd); buildFamily(); }
+    cb.addEventListener('change', ()=>{ if(cb.checked){ const m = document.getElementById('multi'); if(m) m.checked = false; start(); } else { ex = null; state.ov = {}; buildFamily(); } });
+    document.getElementById('multi').addEventListener('change', e=>{ if(e.target.checked && cb.checked){ cb.checked = false; ex = null; state.ov = {}; buildFamily(); } });
+    document.addEventListener('click', e=>{ if(cb.checked && e.target.closest && e.target.closest('#colShuffle')){ e.stopImmediatePropagation(); e.preventDefault(); start(); } }, true);
+  })();
 
   // ---- references: a base preset plus the changes the reference names
   function showExample(el){
@@ -3410,11 +3446,8 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
     p.state.ov = {};   // no per-form leftovers from an earlier example
     items.forEach(m=>{ m.pin = null; m.frozen = false; });   // forms that were put aside follow the example again
     ex = (set.spread || set.groups) ? {arr: p.state.arr, n: p.state.n, spread: set.spread || 1, groups: set.groups || 0} : null;
-    if(ex && ex.groups){   // each cluster: its own colour, its own family (shared seed), a little variation inside
-      const cols = ['#e53935', '#1e88e5', '#fdd835', '#43a047'], fam = [{c:0.25, g:0.15, s:0.35}, {c:0.6, g:0.85, s:0.5}, {c:0.9, g:0.4, s:0.85}, {c:0.45, g:0.6, s:0.2}];
-      for(let i=0; i<p.state.n; i++){ const g = Math.min(ex.groups - 1, Math.floor(i*ex.groups/p.state.n)), f = fam[g % 4];
-        p.state.ov[i] = {seed: 4100 + g*977, mat:'kleur', color: cols[g % 4], complexity: Math.max(0, Math.min(1, f.c + ((i % 3) - 1)*0.08)), geo: f.g, spatial: f.s}; }
-    }
+    if(ex && ex.groups){ ex.gd = buildGroups(p.state.n, 5, ex.groups); const keep = state.ov, kn = state.n, ks = state.sc, km = state.multi; state.n = p.state.n; state.sc = p.state.sc; applyGroups(ex.gd); p.state.ov = state.ov; state.ov = keep; state.n = kn; state.sc = ks; state.multi = km; }
+    const gb = document.getElementById('grp'); if(gb) gb.checked = false;
     if(!('env' in set)){ p.state.env = 'wit'; if(p.state.shade === 'standaard') p.state.shade = 'vlak'; }
     restoreP(p);
     const click = id => { const b = document.getElementById(id); if(b) b.click(); };

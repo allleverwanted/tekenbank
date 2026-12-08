@@ -1155,7 +1155,7 @@ function buildFamily(opts={}){
     let own = genes(512); if(ov.seed){ const sv = seed; resetRnd(ov.seed); own = genes(512); seed = sv; }
     const gene = family.map((f,j)=> f + (own[j]-f)*state.variation);
     const s = procShape(ov.complexity ?? state.complexity, ov.spatial ?? morph.spatial, ov.geo ?? state.geo, gene);
-    const sf = scales[Math.floor(rnd()*scales.length)], unit = sf/100;
+    const sfr = scales[Math.floor(rnd()*scales.length)], sf = ov.sf ?? sfr, unit = sf/100;
     const radius = 0.03 * (ov.tube ?? morph.tube);   // Ø = 60 mm × factor
     const ctrl = resolveCrossings(s.pts.map(p=>new THREE.Vector3(p[0]*unit, p[1]*unit, p[2]*unit)), radius, s.closed);
     const curve = new THREE.CatmullRomCurve3(ctrl, s.closed, 'catmullrom', s.tension);
