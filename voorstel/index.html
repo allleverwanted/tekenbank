@@ -3301,15 +3301,16 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
     for(const c of cards){ if(my !== token) break; c.classList.add('ihl'); await wait(300); spot = [cardBox(c)]; if(cur) place(cur); await wait(2200); c.classList.remove('ihl'); await wait(300); }
     if(my === token){ spot = null; } };
   const wiggle = async () => { const my = token, was = state.month; let m = (was ?? new Date().getMonth());   // every month in turn, one second each, back to where it was
-    try{ await wait(700); for(let k = 0; k < 12 && my === token; k++){ m = (m + 1) % 12; state.month = m; applySeason(); await wait(1000); } }
-    finally{ state.month = was; applySeason(); } };
+    const mo = () => [...document.querySelectorAll('#months .mo')];
+    try{ await wait(700); for(let k = 0; k < 12 && my === token; k++){ m = (m + 1) % 12; state.month = m; applySeason(); const el = mo()[m]; if(el && vis(el)){ spot = [box(el)]; if(cur) place(cur); } await wait(1000); } }   // the light, and the balloon's tail, travel along with the month
+    finally{ spot = null; state.month = was; applySeason(); } };
   const playOn = on => [q('#play'), q('#back')].forEach(b => b && (b.classList.toggle('ihlr', on), b.classList.toggle('ipulse', on)));
   const glyphs = () => [q('#back'), q('#play')].filter(Boolean).flatMap(b => [...b.querySelectorAll('svg')].filter(s => s.getBoundingClientRect().width > 0).map(s => ({...box(s), glyph:s, round:true})));
   const STEPS = () => [
     {center:true, text:'Een korte rondleiding door de functies van deze pagina.'},
     {pad:14, blur:10, holes:()=>spot || cardsLit().slice(0, 1).map(cardBox), enter:lightTabs, leave:()=>{ spot = null; document.querySelectorAll('#tabbar .card.ihl').forEach(c=>c.classList.remove('ihl')); },
       text:'Instellingen: de knoppen onderaan. Elke groep heeft zijn eigen parameters, sliders en keuzes. Experimenteer er vrij mee: dit is de kern van de pagina.'},
-    {tailAt:'right', holes:()=>boxes('#months .mo', '999px'), enter:wiggle, text:'Onder de instellingen vind je de maanden: het seizoen en het licht veranderen mee.'},
+    {holes:()=>spot || boxes('#months .mo', '999px'), enter:wiggle, text:'Onder de instellingen vind je de maanden: het seizoen en het licht veranderen mee.'},
     {pad:22, blur:12, shrink:true, holes:glyphs, enter:()=>setTimeout(()=>{ if(cur && cur.shrink) playOn(true); }, 450), leave:()=>playOn(false), text:'Speel en pauzeer: de simulatie laat alles vanzelf wisselen.' + (q('#back') ? ' De pijl naar links brengt je terug naar de vorige configuratie.' : '')},
     mob() ? null : {holes:()=>boxes('#presets button, #pAdd, #bLink', '999px'), text:'Presets: tik een nummer om een bewaarde opstelling terug te halen. Met + bewaar je de huidige. De schakel kopieert een link met al je presets.'},
     {holes:()=>boxes('#lgcut', '50%'), text:'De uitsparing op de rechterrand legt elke functie nog eens uit, en bevat de tekst die het project kadert.'},
