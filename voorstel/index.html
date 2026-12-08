@@ -393,7 +393,7 @@ body.kids #back{display:none}
    from the top, like the dividers of a binder. Pages and tabs are siblings, so a resting tab lies above every
    resting page and runs into it without a line; an open page lies over the other tabs, but under the panels and the deck below. */
 .bl-paper{position:fixed;left:0;top:0;bottom:0;background:var(--paper);color:var(--ink);border-right:1px solid var(--ink);will-change:transform;overflow:hidden;font-family:var(--font)}
-.bl-paper .bl-inner{width:100%;height:100%;overflow-y:auto;padding:calc(18px + env(safe-area-inset-top, 0px)) 26px calc(28px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px));line-height:1.5;font-size:14px;scrollbar-width:none}
+.bl-paper .bl-inner{width:100%;height:100%;overflow-y:auto;padding:calc(18px + env(safe-area-inset-top, 0px)) 26px calc(var(--under, 0px) + 28px) max(20px, env(safe-area-inset-left, 0px));line-height:1.5;font-size:14px;scrollbar-width:none}
 .bl-paper .bl-inner::-webkit-scrollbar{display:none}
 .bl-paper .bl-edge{position:absolute;right:0;top:0;bottom:0;width:14px;cursor:ew-resize;touch-action:none}
 .bl-tab{position:fixed;left:0;top:0;width:24px;padding:12px 0;border:1px solid var(--ink);border-left:0;border-radius:0 6px 6px 0;background:var(--paper);color:var(--ink);font:14px/22px var(--font);writing-mode:vertical-rl;white-space:nowrap;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;justify-content:flex-start;align-items:center;will-change:transform}
@@ -3282,6 +3282,7 @@ function walkOut(p, obs, goal){
 
   function layout(){
     const W = innerWidth, gts = [...document.querySelectorAll('#tabbar .gt')].map(b=>b.getBoundingClientRect().top).filter(t=>t > 0);
+    const under = gts.length ? Math.max(0, innerHeight - Math.min(...gts)) : 110;
     const deckTop = gts.length ? Math.max(200, Math.min(...gts) - 6) : innerHeight - 110;   // the tabs end above the deck's own tabs; an open page runs over them
     cards.forEach(c=>{ c.tab.style.fontSize = '14px'; c.tab.style.height = 'auto'; });
     let tallest = Math.max(...cards.map(c=>c.tab.offsetHeight));
@@ -3294,6 +3295,7 @@ function walkOut(p, obs, goal){
     L = {...L, pw: Math.min(460, W - 24 - 14), bd: 0};   // a closed page is all the way out of sight: only its tab shows
     cards.forEach(c=>{
       c.paper.style.width = L.pw + 'px';
+      c.paper.style.setProperty('--under', under + 'px');   // the deck below lies over the page: the text can scroll up clear of it
       c.tab.style.height = len + 'px';
       c.tab.style.top = (10 + c.i * step - (L.off || 0)) + 'px';
       setEdge(c, c.out ? Math.max(c.edge, L.bd) : L.bd);
