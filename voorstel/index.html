@@ -3238,7 +3238,8 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
   #intro{position:fixed;z-index:90;box-sizing:border-box;width:min(300px,calc(100vw - 24px));padding:10px 14px 8px;background:#fff;color:#000;border:1px solid #000;font:14px/1.4 var(--font,system-ui);opacity:0;transition:opacity .25s,left .3s,top .3s}
   #intro{pointer-events:none} #intro.on{opacity:1;pointer-events:auto}
   #intro p{margin:0 0 6px}
-  #intro .ib{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  #intro{display:flex;flex-direction:column}
+  #intro .ib{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
   #intro button{all:unset;cursor:grab;color:#000;text-decoration:underline;text-underline-offset:3px;padding:8px 2px;font:inherit;-webkit-tap-highlight-color:transparent}
   #intro .n{margin-left:auto}
   #intro .k{opacity:.55;font-size:12px}
