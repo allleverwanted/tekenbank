@@ -108,7 +108,7 @@
   #play svg{width:14px;height:14px;display:block}
   #play .pa{display:none} #play.on .pa{display:block} #play.on .pl{display:none}
   #play.on{background:var(--red);color:#fff;animation:tbpulse 1s ease-in-out infinite}
-  @keyframes tbpulse{0%,100%{opacity:1}50%{opacity:.45}}
+  @keyframes tbpulse{0%,38%{opacity:1}50%,88%{opacity:0}100%{opacity:1}}   /* 1 Hz: on, a quick dip to nothing, off, back */
   @media (prefers-reduced-motion:reduce){#play.on{animation:none}}
   body.kids .only-design,body.kids #bar{display:none}
 
@@ -400,13 +400,13 @@ body.kids #back{display:none}
    resting page and runs into it without a line; an open page lies over the other tabs, but under the panels and the deck below. */
 #bladdeck{position:fixed;inset:0;z-index:5;pointer-events:none} #bladdeck>*{pointer-events:auto}
 .bl-paper{position:fixed;left:0;top:0;bottom:0;background:var(--paper);color:var(--ink);border-right:1px solid var(--ink);will-change:transform;overflow:hidden;font-family:var(--font)}
-.bl-paper .bl-inner{width:100%;height:100%;overflow-y:auto;padding:calc(18px + env(safe-area-inset-top, 0px)) 40px calc(var(--under, 0px) + 28px) calc(max(20px, env(safe-area-inset-left, 0px)) + 34px);line-height:1.5;font-size:14px;scrollbar-width:none}
+.bl-paper .bl-inner{width:100%;height:100%;overflow-y:auto;padding:calc(18px + env(safe-area-inset-top, 0px)) 40px calc(var(--under, 0px) + 28px) calc(max(20px, env(safe-area-inset-left, 0px)) + 18px);line-height:1.5;font-size:14px;scrollbar-width:none}
 .bl-paper .bl-inner::-webkit-scrollbar{display:none}
 .bl-paper{clip-path:inset(0 0 var(--under, 0px) 0)}
 .bl-tab::before{content:"";position:absolute;left:-3px;top:0;bottom:0;width:4px;background:var(--paper);pointer-events:none}   /* covers the page's edge line behind the tab, no thin seam */   /* the page, its border included, ends at the deck's top line: nothing of it shows in the deck below */
 .bl-paper .bl-inner{touch-action:pan-y}   /* a sideways swipe in the text moves the page; up and down still scrolls */
 #presetsWrap{left:calc(max(12px, env(safe-area-inset-left, 0px)) + 32px)}
-@media (pointer:coarse){ .bl-paper .bl-inner{padding-left:calc(max(20px, env(safe-area-inset-left, 0px)) + 56px)} .bl-tab{width:44px} .bl-tab::after{content:"";position:absolute;left:100%;top:-6px;bottom:-6px;width:22px} #presetsWrap{left:calc(max(12px, env(safe-area-inset-left, 0px)) + 78px)} }   /* a wider tab: a finger can take it away from the screen edge, where the browser's back swipe lives */
+@media (pointer:coarse){ .bl-paper .bl-inner{padding-left:calc(max(20px, env(safe-area-inset-left, 0px)) + 38px)} .bl-tab{width:44px} .bl-tab::after{content:"";position:absolute;left:100%;top:-6px;bottom:-6px;width:22px} #presetsWrap{left:calc(max(12px, env(safe-area-inset-left, 0px)) + 78px)} }   /* a wider tab: a finger can take it away from the screen edge, where the browser's back swipe lives */
 .bl-paper ol.bl-list{margin:0 0 12px;padding-left:22px}
 .bl-paper ol.bl-list li{margin:0 0 2px}
 .bl-paper .bl-inner a{color:inherit;text-decoration:underline;text-underline-offset:2px}
@@ -3228,11 +3228,13 @@ function walkOut(p, obs, goal){
 /* ============================================================ INTRO: the grouped functions, pointed out one by one in a white balloon */
 window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its own steps; they come before the last one
 (function(){
-  const dimA = () => (typeof isDark === 'function' && isDark()) ? 0.5 : 0.3;   // how far everything but the subject fades: black over a day scene, white over a dark one
+  let dkLock = null;   // the light or dark of the overlay is fixed when the tour starts: a scene that changes behind it (a page opening switches to the reading view) must not flip it
+  const dk = () => dkLock ?? (typeof isDark === 'function' && isDark());
+  const dimA = () => dk() ? 0.5 : 0.3;   // how far everything but the subject fades: black over a day scene, white over a dark one
   const css = document.createElement('style'); css.textContent = `
   #introRing{position:fixed;left:0;top:0;z-index:89;pointer-events:none;opacity:0;transition:opacity .5s} #introRing .mw{x:0;y:0}
   #introRing.on{opacity:1}
-  #intro{position:fixed;z-index:90;box-sizing:border-box;width:min(300px,calc(100vw - 24px));padding:10px 14px 8px;background:#fff;color:#000;border:1px solid #000;font:14px/1.4 var(--font,system-ui);opacity:0;transition:opacity .25s}
+  #intro{position:fixed;z-index:90;box-sizing:border-box;width:min(300px,calc(100vw - 24px));padding:10px 14px 8px;background:#fff;color:#000;border:1px solid #000;font:14px/1.4 var(--font,system-ui);opacity:0;transition:opacity .25s,left .3s,top .3s}
   #intro.on{opacity:1}
   #intro p{margin:0 0 6px}
   #intro .ib{display:flex;justify-content:space-between;align-items:center;gap:12px}
@@ -3241,6 +3243,7 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
   #intro .k{opacity:.55;font-size:12px}
   #introTail{position:fixed;left:0;top:0;z-index:91;pointer-events:none;opacity:0;transition:opacity .25s;overflow:visible} #introTail.on{opacity:1}
   html .card.ihl{translate:0 -4px;transition:translate .35s ease-out} html .card.ihl .gt{background:var(--g);color:#fff;transition:background .4s,color .4s}
+  html .ipulse{animation:tbpulse 1s ease-in-out infinite}
   html .ihlr,html body .ihlr{color:var(--red)!important;opacity:1!important}`;
   document.head.appendChild(css);
   const B = document.createElement('div'); B.id = 'intro'; B.setAttribute('role', 'dialog'); B.setAttribute('aria-live', 'polite');
@@ -3261,22 +3264,26 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
     [R.querySelector('.mw'), R.querySelector('.dim')].forEach(r => { r.setAttribute('width', W); r.setAttribute('height', H); }); const dm = R.querySelector('.dim'); dm.style.transition = 'fill .7s ease'; dm.style.fill = `rgba(${dimCol},${dimA()})`; };
   // ONE soft light, like a torch beam: it grows from the first subject, then glides and reshapes as a single piece to the next one
   const BL = R.querySelector('feGaussianBlur'), FL = R.querySelector('#introBlur'), beam = document.createElementNS(NS, 'rect'); beam.setAttribute('filter', 'url(#introBlur)'); HG.appendChild(beam);
-  let bm = null, bmRaf = 0;
+  let bm = null, bmRaf = 0, lastKey = '';
   const paintBeam = () => { beam.setAttribute('x', bm.x - bm.w/2); beam.setAttribute('y', bm.y - bm.h/2); beam.setAttribute('width', Math.max(0, bm.w)); beam.setAttribute('height', Math.max(0, bm.h)); beam.setAttribute('rx', Math.max(0, Math.min(bm.r, bm.w/2, bm.h/2))); BL.setAttribute('stdDeviation', Math.max(0.1, bm.b).toFixed(1)); };
   function setHoles(list, live, o = {}){
     sizeR(); FL.setAttribute('x', 0); FL.setAttribute('y', 0); FL.setAttribute('width', innerWidth); FL.setAttribute('height', innerHeight); FL.setAttribute('filterUnits', 'userSpaceOnUse');
     if(bmRaf) cancelAnimationFrame(bmRaf); bmRaf = 0;
     if(!list.length){ HG.style.opacity = '0'; bm = null; return; }
     const l = Math.min(...list.map(h => h.left)), t = Math.min(...list.map(h => h.top)), r2 = Math.max(...list.map(h => h.left + h.width)), b2 = Math.max(...list.map(h => h.top + h.height)), soft = list.some(h => h.soft);
-    const pad = soft ? 0 : (o.pad ?? 6), w = r2 - l + 2*pad, h = b2 - t + 2*pad, to = {x:(l + r2)/2, y:(t + b2)/2, w, h, r: (Math.min(w, h) < 140 || list.some(h => h.round)) ? Math.min(w, h)/2 : 38, b: soft ? 46 : (o.blur ?? 9)};
+    const pad = soft ? 0 : (o.pad ?? 6), w = r2 - l + 2*pad, h = b2 - t + 2*pad, to = {x:(l + r2)/2, y:(t + b2)/2, w, h, r: (Math.min(w, h) < 140 || list.some(h => h.round)) ? Math.min(w, h)/2 : 38, b: soft ? 64 : (o.blur ?? 9)};
     if(!bm){ bm = {x:to.x, y:to.y, w:0, h:0, r:0, b:2}; HG.style.transition = 'none'; HG.style.opacity = '1'; paintBeam(); HG.getBoundingClientRect(); HG.style.transition = 'opacity .6s ease'; }   // the light starts as a point on the subject
-    if(o.follow){ bm = to; paintBeam(); return; }   // the subject moves by itself: the light is simply where it is
-    const from = {...bm}, ms = live ? 260 : 600, t0 = performance.now();
+    if(o.follow){ const key = [to.x, to.y, to.w, to.h, to.b].map(v => Math.round(v)).join(); if(key === lastKey) return; lastKey = key; bm = to; paintBeam(); return; }   // repaint the heavy blur only when the light has really moved   // the subject moves by itself: the light is simply where it is
+    const from = {...bm}, ms = live ? 260 : (o.shrink ? 1100 : 600), t0 = performance.now();
     const dip = !soft && !live;   // in flight the light thins out a little; the wide end light does not
     if(dip) HG.style.transition = 'none';
     (function step(now){ const k = Math.min(1, (now - t0)/ms), e = 1 - Math.pow(1 - k, 4), es = 1 - Math.pow(1 - k, 7);   // fast away, a long soft landing; the size settles first, so the light travels as one compact piece on the straight line
-      bm = {}; for(const key of ['x', 'y']) bm[key] = from[key] + (to[key] - from[key])*e;
-      for(const key of ['w', 'h', 'r', 'b']) bm[key] = from[key] + (to[key] - from[key])*es;
+      bm = {};
+      if(o.shrink && !live){ const ks = 1 - Math.pow(1 - Math.min(1, k/0.32), 3), kp = 1 - Math.pow(1 - Math.max(0, (k - 0.28)/0.72), 3);   // first the light grows small, then the small light travels
+        for(const key of ['x', 'y']) bm[key] = from[key] + (to[key] - from[key])*kp;
+        for(const key of ['w', 'h', 'r', 'b']) bm[key] = from[key] + (to[key] - from[key])*ks; }
+      else { for(const key of ['x', 'y']) bm[key] = from[key] + (to[key] - from[key])*e;
+        for(const key of ['w', 'h', 'r', 'b']) bm[key] = from[key] + (to[key] - from[key])*es; }
       if(dip) HG.style.opacity = (1 - 0.6*Math.sin(Math.PI*k)).toFixed(3);
       paintBeam(); if(k < 1) bmRaf = requestAnimationFrame(step); else { bmRaf = 0; if(dip){ HG.style.opacity = '1'; HG.getBoundingClientRect(); HG.style.transition = 'opacity .6s ease'; } } })(t0);
   }
@@ -3289,18 +3296,17 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
     await wait(700);
     for(const c of cards){ if(my !== token) break; c.classList.add('ihl'); await wait(300); spot = [cardBox(c)]; if(cur) place(cur); await wait(2600); c.classList.remove('ihl'); await wait(300); }
     if(my === token){ spot = null; } };
-  const wiggle = async () => { const my = token, was = state.month; let m = (was ?? new Date().getMonth());   // only September and January, month by month: every step a small, soft change
-    const walk = async to => { while(m !== to && my === token){ m = (m + 1) % 12; state.month = m; applySeason(); await wait(480); } };
-    try{ await wait(700); await walk(8); await wait(1100); await walk(0); await wait(1100); await walk(was ?? m); }
+  const wiggle = async () => { const my = token, was = state.month; let m = (was ?? new Date().getMonth());   // every month in turn, one second each, back to where it was
+    try{ await wait(700); for(let k = 0; k < 12 && my === token; k++){ m = (m + 1) % 12; state.month = m; applySeason(); await wait(1000); } }
     finally{ state.month = was; applySeason(); } };
-  const playOn = on => [q('#play'), q('#back')].forEach(b => b && b.classList.toggle('ihlr', on));
+  const playOn = on => [q('#play'), q('#back')].forEach(b => b && (b.classList.toggle('ihlr', on), b.classList.toggle('ipulse', on)));
   const glyphs = () => [q('#back'), q('#play')].filter(Boolean).flatMap(b => [...b.querySelectorAll('svg')].filter(s => s.getBoundingClientRect().width > 0).map(s => ({...box(s), glyph:s, round:true})));
   const STEPS = () => [
     {center:true, text:'Een korte rondleiding door de functies van deze pagina.'},
     {pad:14, blur:10, holes:()=>spot || cardsLit().map(cardBox), enter:lightTabs, leave:()=>{ spot = null; document.querySelectorAll('#tabbar .card.ihl').forEach(c=>c.classList.remove('ihl')); },
       text:'Instellingen: de knoppen onderaan. Elke groep heeft zijn eigen parameters, sliders en keuzes. Experimenteer er vrij mee: dit is de kern van de pagina.'},
     {holes:()=>boxes('#months .mo', '999px'), enter:wiggle, text:'Onder de instellingen vind je de maanden: het seizoen en het licht veranderen mee.'},
-    {pad:22, blur:12, holes:glyphs, enter:()=>playOn(true), leave:()=>playOn(false), text:'Speel en pauzeer: de simulatie laat alles vanzelf wisselen.' + (q('#back') ? ' De pijl naar links brengt je terug naar de vorige configuratie.' : '')},
+    {pad:22, blur:12, shrink:true, holes:glyphs, enter:()=>setTimeout(()=>{ if(cur && cur.shrink) playOn(true); }, 450), leave:()=>playOn(false), text:'Speel en pauzeer: de simulatie laat alles vanzelf wisselen.' + (q('#back') ? ' De pijl naar links brengt je terug naar de vorige configuratie.' : '')},
     mob() ? null : {holes:()=>boxes('#presets button, #pAdd, #bLink', '999px'), text:'Presets: tik een nummer om een bewaarde opstelling terug te halen. Met + bewaar je de huidige. De schakel kopieert een link met al je presets.'},
     {holes:()=>boxes('#lgcut', '50%'), text:'De uitsparing op de rechterrand legt elke functie nog eens uit, en bevat de tekst die het project kadert.'},
   ].filter(Boolean);
@@ -3315,43 +3321,48 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
     const W = innerWidth, H = innerHeight, bw = B.offsetWidth, bh = B.offsetHeight, hs = st.holes ? st.holes().filter(h => h && h.width > 0) : [];
     const bl = Math.max(12, (W - bw)/2), bt = Math.max(12, H*0.30 - bh/2);
     B.style.left = bl + 'px'; B.style.top = bt + 'px';
-    dimCol = (typeof isDark === 'function' && isDark()) ? '255,255,255' : '0,0,0'; sizeR();
+    dimCol = dk() ? '255,255,255' : '0,0,0'; sizeR();
     R.classList.add('on'); setHoles(hs, live, {...st, follow: live === 'follow'});
-    tArgs = {st, hs, bl, bt, bw, bh};
-    if(tFor !== st && B.classList.contains('on')){ tFor = st; growTail(); } else drawTail();
+    tArgs = {st, hs};
   }
-  // the balloon's tail: long and sharp, from the balloon's edge to the very rim of the subject; it grows out on every new slide
-  let tArgs = null, tFor = null, tK = 0, tRaf = 0;
-  function growTail(){ cancelAnimationFrame(tRaf); const t0 = performance.now(); (function f(now){ const k = Math.min(1, (now - t0)/750); tK = 1 - Math.pow(1 - k, 3); drawTail(); if(k < 1) tRaf = requestAnimationFrame(f); })(t0); }
-  function hideTail(){ cancelAnimationFrame(tRaf); tK = 0; tFor = null; TL.classList.remove('on'); }
-  function drawTail(){
+  // the balloon's tail: long and sharp, from the balloon's edge toward the subject, half the way; its tip drifts after the light with the light's own pace
+  let tArgs = null, tip = null, tLast = 0;
+  function hideTail(){ tip = null; TL.classList.remove('on'); }
+  function drawTail(now){
     const a = tArgs, P = TL.querySelector('path'), Ln = TL.querySelector('line');
-    if(!a || !a.hs.length || a.st.center || !B.classList.contains('on')){ TL.classList.remove('on'); return; }
-    const {hs, bl, bt, bw, bh} = a, W = innerWidth, H = innerHeight; TL.setAttribute('width', W); TL.setAttribute('height', H);
-    const l = Math.min(...hs.map(h => h.left)), t = Math.min(...hs.map(h => h.top)), r2 = Math.max(...hs.map(h => h.left + h.width)), b2 = Math.max(...hs.map(h => h.top + h.height));
-    const cx = bl + bw/2, cy = bt + bh/2, tx = (l + r2)/2, ty = (t + b2)/2, hw = (r2 - l)/2, hh = (b2 - t)/2;
-    let ax, ay;
-    if(hw > 130 || hh > 130){ ax = Math.max(l + 6, Math.min(cx, r2 - 6)); ay = Math.max(t + 6, Math.min(cy, b2 - 6)); }   // a large subject: its nearest part
-    else { let ux = cx - tx, uy = cy - ty; const d = Math.hypot(ux, uy) || 1; ux /= d; uy /= d; const rr = 1/Math.sqrt((ux/Math.max(1, hw))**2 + (uy/Math.max(1, hh))**2); ax = tx + ux*rr*0.92; ay = ty + uy*rr*0.92; }   // a small one: its rim, on the line to the balloon
-    ax = Math.max(2, Math.min(W - 2, ax)); ay = Math.max(2, Math.min(H - 2, ay));
-    const dx = ax - cx, dy = ay - cy;
-    if(Math.abs(dx) < bw/2 + 10 && Math.abs(dy) < bh/2 + 10){ TL.classList.remove('on'); return; }   // the subject lies under the balloon: no tail
+    if(!a || !B.classList.contains('on')){ hideTail(); return; }
+    const r = B.getBoundingClientRect(), bl = r.left, bt = r.top, bw = r.width, bh = r.height, W = innerWidth, H = innerHeight, hs = a.hs;
+    const cx = bl + bw/2, cy = bt + bh/2; let gx = cx, gy = cy;   // the goal: the balloon's own centre (no tail) unless a subject lies away from it
+    if(hs.length && !a.st.center){
+      const l = Math.min(...hs.map(h => h.left)), t = Math.min(...hs.map(h => h.top)), r2 = Math.max(...hs.map(h => h.left + h.width)), b2 = Math.max(...hs.map(h => h.top + h.height));
+      const tx = (l + r2)/2, ty = (t + b2)/2, hw = (r2 - l)/2, hh = (b2 - t)/2; let ax, ay;
+      if(hw > 130 || hh > 130){ ax = Math.max(l + 6, Math.min(cx, r2 - 6)); ay = Math.max(t + 6, Math.min(cy, b2 - 6)); }
+      else { let ux = cx - tx, uy = cy - ty; const d = Math.hypot(ux, uy) || 1; ux /= d; uy /= d; const rr = 1/Math.sqrt((ux/Math.max(1, hw))**2 + (uy/Math.max(1, hh))**2); ax = tx + ux*rr*0.92; ay = ty + uy*rr*0.92; }
+      ax = Math.max(2, Math.min(W - 2, ax)); ay = Math.max(2, Math.min(H - 2, ay));
+      const dx = ax - cx, dy = ay - cy;
+      if(!(Math.abs(dx) < bw/2 + 10 && Math.abs(dy) < bh/2 + 10)){ const s0 = Math.min((bw/2)/(Math.abs(dx) || 1e-6), (bh/2)/(Math.abs(dy) || 1e-6)), px = cx + dx*s0, py = cy + dy*s0; gx = px + (ax - px)*0.5; gy = py + (ay - py)*0.5; }   // half the distance from the balloon to the subject
+    }
+    if(!tip) tip = {x: cx, y: cy};
+    const k = 1 - Math.exp(-Math.min(64, now - (tLast || now))/120); tLast = now; tip.x += (gx - tip.x)*k; tip.y += (gy - tip.y)*k;
+    const dx = tip.x - cx, dy = tip.y - cy;
+    if(Math.abs(dx) < bw/2 + 12 && Math.abs(dy) < bh/2 + 12){ TL.classList.remove('on'); return; }
+    TL.setAttribute('width', W); TL.setAttribute('height', H);
     const sx = (bw/2)/(Math.abs(dx) || 1e-6), sy = (bh/2)/(Math.abs(dy) || 1e-6), vert = sx < sy, s0 = Math.min(sx, sy), px = cx + dx*s0, py = cy + dy*s0;
     const hwb = 11, nx = vert ? -Math.sign(dx) : 0, ny = vert ? 0 : -Math.sign(dy);
-    const b1 = vert ? [px, py - hwb] : [px - hwb, py], b3 = vert ? [px, py + hwb] : [px + hwb, py];
-    const tipx = px + (ax - px)*tK, tipy = py + (ay - py)*tK, ex = (px + tipx)/2, ey = (py + tipy)/2;
+    const b1 = vert ? [px, py - hwb] : [px - hwb, py], b3 = vert ? [px, py + hwb] : [px + hwb, py], tipx = tip.x, tipy = tip.y, ex = (px + tipx)/2, ey = (py + tipy)/2;
     const ctl = b => { const mx = (b[0] + tipx)/2, my = (b[1] + tipy)/2; return [mx + (ex - mx)*0.55, my + (ey - my)*0.55]; };
     const c1 = ctl(b1), c3 = ctl(b3);
     P.setAttribute('d', `M${b1[0]} ${b1[1]} Q${c1[0]} ${c1[1]} ${tipx} ${tipy} Q${c3[0]} ${c3[1]} ${b3[0]} ${b3[1]}Z`);
     Ln.setAttribute('x1', b1[0] + nx*0.6 + (vert ? 0 : 1)); Ln.setAttribute('y1', b1[1] + ny*0.6 + (vert ? 1 : 0)); Ln.setAttribute('x2', b3[0] + nx*0.6 - (vert ? 0 : 1)); Ln.setAttribute('y2', b3[1] + ny*0.6 - (vert ? 1 : 0));
     TL.classList.add('on');
   }
+  (function tailLoop(now){ requestAnimationFrame(tailLoop); if(window.tbIntroRunning) drawTail(now); else if(tip) hideTail(); })(performance.now());
   let T2 = 0, PL = null;   // PL: the old subject's clean-up, waiting for the light to be on its way
   const runPL = () => { const f = PL; PL = null; if(f) try{ f(); }catch(_){ } };
   function show(n){
     token++; runPL(); const prev = cur; i = n; cur = steps[i]; clearTimeout(T); clearTimeout(T2); PL = prev && prev.leave ? prev.leave : null;
     if(!cur){ end(); return; }
-    B.classList.remove('on'); hideTail(); cur.t0 = performance.now() + 700;
+    if(!prev){ B.classList.remove('on'); hideTail(); } cur.t0 = performance.now() + 700;
     place(cur);   // the light leaves first: it is already on its way while the old subject is put away
     T = setTimeout(runPL, 120);
     T2 = setTimeout(()=>{
@@ -3360,12 +3371,12 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
       B.classList.add('on'); place(cur, 'live');
     }, 640);
   }
-  (function follow(){ if(window.tbIntroRunning && cur && cur.track && B.classList.contains('on') && performance.now() - (cur.t0 || 0) > 750) place(cur, 'follow'); requestAnimationFrame(follow); })();   // a subject that moves by itself keeps its light, frame by frame
-  function end(){ token++; window.tbIntroRunning = false; hideTail(); thaw(); clearTimeout(T); clearTimeout(T2); runPL(); if(cur && cur.leave) try{ cur.leave(); }catch(_){ } cur = null; B.classList.remove('on'); R.classList.remove('on'); HG.style.opacity = '0'; bm = null; if(bmRaf) cancelAnimationFrame(bmRaf); bmRaf = 0; }
+  (function follow(){ if(window.tbIntroRunning && cur && cur.track && B.classList.contains('on') && performance.now() - (cur.t0 || 0) > (cur.followAfter ?? 750)) place(cur, 'follow'); requestAnimationFrame(follow); })();   // a subject that moves by itself keeps its light, frame by frame
+  function end(){ token++; window.tbIntroRunning = false; dkLock = null; hideTail(); thaw(); clearTimeout(T); clearTimeout(T2); runPL(); if(cur && cur.leave) try{ cur.leave(); }catch(_){ } cur = null; B.classList.remove('on'); R.classList.remove('on'); HG.style.opacity = '0'; bm = null; if(bmRaf) cancelAnimationFrame(bmRaf); bmRaf = 0; }
   B.querySelector('.n').addEventListener('click', ()=> show(i + 1)); B.querySelector('.s').addEventListener('click', end);
   addEventListener('resize', ()=>{ if(window.tbIntroRunning && cur && B.classList.contains('on')) place(cur, true); });
   addEventListener('keydown', e=>{ if(window.tbIntroRunning && e.key === 'Escape') end(); });
-  window.tbIntro = function(from){ if(window.tbIntroRunning) end(); window.tbIntroRunning = true; bm = null; freeze();
+  window.tbIntro = function(from){ if(window.tbIntroRunning) end(); window.tbIntroRunning = true; bm = null; dkLock = (typeof isDark === 'function' && isDark()); freeze();
     steps = STEPS().concat((window.tbIntroExtra || []).map(s => typeof s === 'function' ? s() : s), [LAST()]); show(Math.max(0, Math.min(steps.length - 1, +from || 0))); };
   window.tbIntroList = () => STEPS().concat((window.tbIntroExtra || []).map(s => typeof s === 'function' ? s() : s), [LAST()]).map(s => s.text);
   window.tbIntroStop = () => { if(window.tbIntroRunning) end(); };
@@ -3701,8 +3712,9 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
   }, 400);
   // the last-but-one step of the app's own intro: the pages on the left, three tabs pulled out to different widths (20 % at most)
   (window.tbIntroExtra = window.tbIntroExtra || []).push(()=>({
+    track: true, followAfter: 120,   // the light takes the strip first, then grows with the pages
     pad: 0, blur: 28,   // a wide, soft edge: the Abstract tab at the right of the light fades out gently
-    holes: ()=>{ const under = parseFloat(cards[0].paper.style.getPropertyValue('--under')) || 0, r = Math.round(innerWidth * 0.2);   // the light waits where the widest page will end: it arrives first, the pages follow
+    holes: ()=>{ const k = cards.slice(0, 3), minW = matchMedia('(pointer:coarse)').matches ? 96 : 78, r = Math.max(minW, ...k.map(c=>c.paper.getBoundingClientRect().right) .map(v=>v - 4)), under = parseFloat(k[0].paper.style.getPropertyValue('--under')) || 0;
       return [{left: -90, top: -90, width: r + 90, height: Math.max(40, innerHeight - under - 4) + 90, radius: '0'}]; },
     text: 'Links liggen de bladen met de tekst van het voorstel, elk achter een eigen tab. Trek een tab open om te lezen; verwijzingen in de tekst tonen het voorbeeld in de simulatie.',
     enter: ()=>{ [0.2, 0.13, 0.07].forEach((f, k)=>{ const c = cards[k]; if(c) setTimeout(()=>animTo(c, Math.min(L.pw, Math.round(innerWidth * f))), k * 900); }); },
@@ -3733,10 +3745,6 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
     const inner = cards[cards.length - 1].paper.querySelector('.bl-inner'); if(!inner) return;
     const rows = [], add = (g, id, label, fn)=> rows.push({g, id, label, fn}), LET = ['A','V','C','P','T','B'];
     cards.forEach((c, si)=>{ let n = 0; c.paper.querySelectorAll('.bl-ref').forEach(r=>{ n++; add('Voorbeelden uit de bladen', LET[si] + n, SHEETS[si].label + ': ' + r.textContent, ()=> showExample(r)); }); });
-    (window.tbIntroList ? window.tbIntroList() : []).forEach((t, k)=> add('Intro (start bij die stap)', 'I' + (k + 1), (k + 1) + '. ' + t.slice(0, 54) + '\u2026', ()=>{ window.tbIntro(k); }));
-    Object.keys(ENVS).forEach((k, n)=> add('Omgevingen', 'E' + (n + 1), k, ()=> pickEnv(k)));
-    ['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'].forEach((nm, m)=> add('Maanden', 'M' + (m + 1), nm, ()=>{ state.month = m; applySeason(); }));
-    add('Lezen', 'L1', 'naar de leesweergave (wit, schets)', ()=> enterReading()); add('Lezen', 'L2', 'terug naar de simulatie (twee stappen)', ()=> exitReading());
     const box = document.createElement('div'); box.className = 'bl-cues'; let g = '';
     box.innerHTML = '<h3>Cues (tijdelijk)</h3><p class="note">Tik een cue om die overgang of compositie te spelen. Noteer de nummers met je correcties in Obsidian: Terbank - cues.</p>';
     rows.forEach(r=>{ if(r.g !== g){ g = r.g; const h = document.createElement('h4'); h.textContent = g; box.appendChild(h); }
