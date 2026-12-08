@@ -3720,7 +3720,7 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
   }, 400);
   // the last-but-one step of the app's own intro: the pages on the left, three tabs pulled out to different widths (20 % at most)
   (window.tbIntroExtra = window.tbIntroExtra || []).push(()=>({
-    track: true, followAfter: 120, vgrow: true,   // the light takes the strip first, then grows with the pages
+    track: true, followAfter: 700, vgrow: true,   // the light takes the strip first, then grows with the pages
     pad: 0, blur: 28,   // a wide, soft edge: the Abstract tab at the right of the light fades out gently
     holes: ()=>{ const k = cards.slice(0, 3), minW = matchMedia('(pointer:coarse)').matches ? 96 : 78, r = Math.max(minW, ...k.map(c=>c.paper.getBoundingClientRect().right) .map(v=>v - 4)), under = parseFloat(k[0].paper.style.getPropertyValue('--under')) || 0;
       return [{left: -90, top: -90, width: r + 90, height: Math.max(40, innerHeight - under - 4) + 90, radius: '0'}]; },
