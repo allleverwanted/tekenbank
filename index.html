@@ -137,7 +137,7 @@
   #lnk textarea{height:16vh}
   #lnk .acts{display:flex;gap:6px}
   body.kids #cap,body.kids #miniB,body.kids #panels,body.kids #presetsWrap{display:none}
-  #ctx{position:absolute;display:none;z-index:8;min-width:150px;border:1px solid var(--ink);background:var(--paper)}
+  #ctx{position:absolute;display:none;z-index:30;min-width:150px;border:1px solid var(--ink);background:var(--paper)}
   #ctx div{padding:6px 10px;cursor:grab} #ctx div:hover{background:var(--hover)}
 
   /* floating group frames: they flow into columns from the top left until one is dragged by its title */
@@ -1625,7 +1625,8 @@ function restore(p){
 }
 function savePresets(){ try{ localStorage.setItem('terbank-presets', JSON.stringify(presets)); }catch(e){} renderPresets(); }
 function showCtx(i, x, y){ ctxIndex = i; const c = $('ctx'), r = view.getBoundingClientRect(); c.style.display = 'block';   // opens upwards: the presets sit at the bottom of the scene
-  c.style.left = Math.max(8, Math.min(r.width - c.offsetWidth - 8, x - r.left)) + 'px'; c.style.top = Math.max(8, y - r.top - c.offsetHeight - 10) + 'px'; }
+  c.style.left = Math.max(8, Math.min(r.width - c.offsetWidth - 8, x - r.left)) + 'px'; const up = y - r.top - c.offsetHeight - 10;   // upwards when there is room, else below the preset (presets that sit high in the scene)
+  c.style.top = (up >= 8 ? up : Math.min(r.height - c.offsetHeight - 8, y - r.top + 34)) + 'px'; }
 function renderPresets(){ const el = $('presets'); el.innerHTML = ''; presets.forEach((p,i)=>{ const b = document.createElement('button'); b.textContent = i+1; b.classList.toggle('on', i===activePreset); let lp = null, fired = false;
   b.addEventListener('click', e=>{ if(fired){ fired = false; return; } if(e.shiftKey){ presets[i] = capture(); activePreset = i; savePresets(); } else { activePreset = i; restoreP(presets[i]); renderPresets(); } });
   b.addEventListener('contextmenu', e=>{ e.preventDefault(); showCtx(i, e.clientX, e.clientY); });
