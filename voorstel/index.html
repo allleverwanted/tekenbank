@@ -3729,14 +3729,16 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
     });
   }, 400);
   // the last-but-one step of the app's own intro: the pages on the left, three tabs pulled out to different widths (20 % at most)
+  let cur_was = null;
   (window.tbIntroExtra = window.tbIntroExtra || []).push(()=>({
     track: true, followAfter: 700, vgrow: true,   // the light takes the strip first, then grows with the pages
     pad: 0, blur: 28,   // a wide, soft edge: the Abstract tab at the right of the light fades out gently
     holes: ()=>{ const k = cards.slice(0, 3), minW = matchMedia('(pointer:coarse)').matches ? 96 : 78, r = Math.max(minW, ...k.map(c=>c.paper.getBoundingClientRect().right) .map(v=>v - 4)), under = parseFloat(k[0].paper.style.getPropertyValue('--under')) || 0;
       return [{left: -90, top: -90, width: r + 90, height: Math.max(40, innerHeight - under - 4) + 90, radius: '0'}]; },
     text: 'Links liggen de bladen met de tekst van het voorstel, elk achter een eigen tab. Trek een tab open om te lezen; verwijzingen in de tekst tonen het voorbeeld in de simulatie.',
-    enter: ()=>{ [0.2, 0.13, 0.07].forEach((f, k)=>{ const c = cards[k]; if(c) setTimeout(()=>animTo(c, Math.min(L.pw, Math.round(innerWidth * f))), k * 900); }); },
-    leave: ()=>{ cards.slice(0, 3).forEach(c=>{ if(!c.out) animTo(c, L.bd); }); }}));
+    enter: ()=>{ cur_was = cards.slice(0, 3).map(c=>c.out);   // while the example runs the three pages count as out: a pointer sliding off a tab must not send them back
+      [0.2, 0.13, 0.07].forEach((f, k)=>{ const c = cards[k]; if(!c) return; c.out = true; setTimeout(()=>animTo(c, Math.min(L.pw, Math.round(innerWidth * f))), k * 900); }); },
+    leave: ()=>{ cards.slice(0, 3).forEach((c, k)=>{ if(cur_was && cur_was[k]) return; c.out = false; c.hand && c.hand.classList.remove('show'); animTo(c, L.bd, ()=>{ outCard = cards.filter(o=>o.out).pop() || null; restack(); }); }); cur_was = null; }}));
   // clicking beside the page closes it only when repeated: three short clicks within 2 s.
   // One click, or dragging to orbit the model, leaves the page open (also half open); two would be the app's own double-click.
   let bes = null, besN = 0, besT = 0;
