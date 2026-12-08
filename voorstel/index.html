@@ -395,6 +395,9 @@ body.kids #back{display:none}
 .bl-paper{position:fixed;left:0;top:0;bottom:0;background:var(--paper);color:var(--ink);border-right:1px solid var(--ink);will-change:transform;overflow:hidden;font-family:var(--font)}
 .bl-paper .bl-inner{width:100%;height:100%;overflow-y:auto;padding:calc(18px + env(safe-area-inset-top, 0px)) 26px calc(var(--under, 0px) + 28px) max(20px, env(safe-area-inset-left, 0px));line-height:1.5;font-size:14px;scrollbar-width:none}
 .bl-paper .bl-inner::-webkit-scrollbar{display:none}
+.bl-paper{clip-path:inset(0 0 var(--under, 0px) 0)}   /* the page, its border included, ends at the deck's top line: nothing of it shows in the deck below */
+.bl-paper .bl-inner{touch-action:pan-y}   /* a sideways swipe in the text moves the page; up and down still scrolls */
+@media (pointer:coarse){ .bl-tab{width:40px} #presetsWrap{left:calc(max(12px, env(safe-area-inset-left, 0px)) + 42px)} }   /* a wider tab: a finger can take it away from the screen edge, where the browser's back swipe lives */
 .bl-paper ol.bl-list{margin:0 0 12px;padding-left:22px}
 .bl-paper ol.bl-list li{margin:0 0 2px}
 .bl-paper .bl-inner a{color:inherit;text-decoration:underline;text-underline-offset:2px}
@@ -683,6 +686,7 @@ function makeControls(){
   controls = new OrbitControls(camera, renderer.domElement);
   controls.target.copy(tgt); controls.enableDamping = true; controls.maxPolarAngle = Math.PI/2 + 0.06; controls.minDistance = 0.1; controls.maxDistance = 200;
   controls.addEventListener('start', ()=>{ camAnim.t = 1; state.top = false; });
+  if(typeof tuneTouch === 'function') tuneTouch();   // a rebuilt control keeps the touch tuning
 }
 makeControls();
 renderer.domElement.addEventListener('webglcontextlost', e=>{ e.preventDefault(); glLost = true; toast('Grafisch geheugen vol — de weergave wordt hersteld…', 6000); });
@@ -1736,7 +1740,7 @@ let pressTimer = null;
 // only then does a drag move it; a second tap on the selected form, close up, brings the ring to turn it.
 const PHONE = () => NARROW.matches && COARSE;
 const PICK_PX = 26, TURN_PX = 60;
-let pendSel = null, rotArm = null;
+let pendSel = null, rotArm = null, selAt = 0;   // selAt: when the selecting tap was released
 const _pzs = new THREE.Sphere(), _pzb = new THREE.Box3(), _pzv = new THREE.Vector3();
 function pxSize(root){   // the on-screen radius of a form or figure, in pixels
   if(root.geometry){ if(!root.geometry.boundingSphere) root.geometry.computeBoundingSphere(); root.updateMatrixWorld(); _pzs.copy(root.geometry.boundingSphere).applyMatrix4(root.matrixWorld); }
@@ -1746,9 +1750,10 @@ function pxSize(root){   // the on-screen radius of a form or figure, in pixels
 renderer.domElement.addEventListener('pointerdown', e=>{ pendSel = null; if(e.button!==0) return; const h = pickAt(e); if(!h) return;
   if(e.pointerType === 'touch' && PHONE()){
     if(pxSize(h.root) < PICK_PX) return;   // too far away: the view turns instead
-    if(h.kind === 'item'){ const i = h.root.userData.item, sel = dimM === items[i] && performance.now() < dimUntil;
+    if(h.kind === 'item'){ const i = h.root.userData.item, sel = dimM === items[i] && performance.now() < dimUntil && performance.now() - selAt > 350;
       pendSel = {i, x:e.clientX, y:e.clientY, t:performance.now(), sel};
-      if(!sel) return; } }   // not yet selected: this touch only selects (on release), it doesn't drag const gy = camera.isOrthographicCamera ? 0 : Math.max(0, Math.min(h.y, camera.position.y - 0.4)); const gp = groundPoint(e, gy); if(!gp) return;
+      if(!sel) return; } }   // not yet selected: this touch only selects (on release), it doesn't drag
+  const gy = camera.isOrthographicCamera ? 0 : Math.max(0, Math.min(h.y, camera.position.y - 0.4)); const gp = groundPoint(e, gy); if(!gp) return;
   if(hovered){ glow(hovered, false); hovered = null; } clearTimeout(hoverTimer);
   drag = {h, gy, off: h.root.position.clone().sub(gp), moved:false, sx:e.clientX, sy:e.clientY};
   if(h.kind==='item' && animT < 1){ const fm = items[h.root.userData.item]; if(fm){ fm.frozen = true; fm.target.rot.copy(fm.mesh.rotation); fm.target.pos.x = fm.mesh.position.x; fm.target.pos.z = fm.mesh.position.z; settle(); } } renderer.domElement.style.cursor = 'grabbing'; controls.enabled = false; renderer.domElement.setPointerCapture(e.pointerId);
@@ -2326,7 +2331,9 @@ renderer.setAnimationLoop(now=>{
   if(state.autoFam){ famT += dt; if(famT > 10.0){ famT = 0; state.spatial = 0.1 + Math.random()*0.8; state.complexity = 0.1 + Math.random()*0.8; state.geo = Math.random(); $('sp').value = Math.round(state.spatial*100); $('cx').value = Math.round(state.complexity*100); $('geo').value = Math.round(state.geo*100); morph.spatial = state.spatial; genBump(); requestBuild({keepLayout:true}); } }
   if(state.autoEnv && !panoActive()){ envClock += dt; if(envClock > 20.0){ envClock = 0; pickEnv(ENV_ORDER[(ENV_ORDER.indexOf(state.env)+1) % ENV_ORDER.length]); } }
   if(state.autoPub){ pubT += dt; if(pubT > 12.0){ pubT = 0; state.figSeed++; placePeople(true); } }
-  if(state.auto){ autoClock += dt; if(autoClock > 11.0){ autoClock = 0; state.arr = ORDER[(ORDER.indexOf(state.arr)+1)%ORDER.length]; state.arrVariant = 0; layout(false, true); } }
+  if(state.auto){ autoClock += dt; if(autoClock > 11.0){ autoClock = 0; state.arr = ORDER[(ORDER.indexOf(state.arr)+1)%ORDER.length]; state.arrVariant = 0;
+    items.forEach(m=>{ if(m.pin){ if(m.pin.seen) m.pin = null; else m.pin.seen = true; } });   // a form put aside stays there for one complete scene, then follows again
+    layout(false, true); } }
   flushBuild(now);
   tick(dt); tickMorph(dt); liftAnimating(); tickLogo(dt); controls.update(); camFloor(); camGuard(now); fxTick(dt, now);
   }catch(err){ recover(err); }
@@ -2512,7 +2519,7 @@ function scr(v){ _dp.copy(v).project(camera); const r = view.getBoundingClientRe
 function cmText(v){ return Math.round(v*100) + ' cm'; }
 renderer.domElement.addEventListener('pointerdown', e=>{ dimTap = drag && drag.h.kind === 'item' ? {i:drag.h.root.userData.item, x:e.clientX, y:e.clientY, t:performance.now(), sel: !!(pendSel && pendSel.sel)} : pendSel ? {...pendSel} : null; });
 renderer.domElement.addEventListener('pointerup', e=>{ const t = dimTap; dimTap = null; if(!t || multiAt >= t.t || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 6 || performance.now() - t.t > 600) return; const m = items[t.i]; if(!m) return;
-  if(PHONE() && e.pointerType === 'touch'){ rotArm = t.sel && pxSize(m.mesh) >= TURN_PX ? m : null; if(t.sel && !rotArm) toast('dichterbij zoomen om te draaien', 1800); }   // phone: turning only after a second tap, and only close up
+  if(PHONE() && e.pointerType === 'touch'){ rotArm = t.sel && pxSize(m.mesh) >= TURN_PX ? m : null; if(!t.sel) selAt = performance.now(); if(t.sel && !rotArm) toast('dichterbij zoomen om te draaien', 1800); }   // phone: turning only after a second tap, and only close up
   showDims(m); });
 [rotL, rotR].forEach(el=>{
   el.addEventListener('pointerdown', e=>{ if(!dimM || !el.classList.contains('on')) return; e.preventDefault(); e.stopPropagation(); dimM.spin = null; rotDrag = {m:dimM, x0:e.clientX, r0:dimM.mesh.rotation.y, id:e.pointerId, dir: el === rotL ? -1 : 1, t0:performance.now(), moved:false}; try{ el.setPointerCapture(e.pointerId); }catch(_){} controls.enabled = false; });
@@ -3059,9 +3066,10 @@ $('env').addEventListener('click', e=>{ const o = e.target.closest('.opt'); if(!
 
 /* touch: calmer hands. A finger moves the camera at about half the mouse's gain, zoom and pan a little slower, and the glide after letting go
    is shorter, so a quick swipe doesn't throw the view away */
-{ const coarse = matchMedia('(pointer:coarse)'), tune = () => { const c = coarse.matches;
-    controls.rotateSpeed = c ? 0.32 : 1; controls.zoomSpeed = c ? 0.5 : 1; controls.panSpeed = c ? 0.42 : 1; controls.dampingFactor = c ? 0.16 : 0.05; };
-  tune(); coarse.addEventListener('change', tune); }
+var tuneTouch;
+{ const coarse = matchMedia('(pointer:coarse)'); tuneTouch = () => { const c = coarse.matches;
+    controls.rotateSpeed = c ? 0.5 : 1; controls.zoomSpeed = c ? 0.7 : 1; controls.panSpeed = c ? 0.6 : 1; controls.dampingFactor = c ? 0.09 : 0.05; };
+  tuneTouch(); coarse.addEventListener('change', tuneTouch); }
 
 /* the way back: every framed start view is remembered; once the camera has wandered well away from it, a "terug" pill appears next to play */
 var camHome = null;
@@ -3275,11 +3283,13 @@ function walkOut(p, obs, goal){
   function exitReading(){
     if(!readingMode) return; readingMode = false; ex = null;
     pickEnv(returnEnv);
+    try{ if(state.who !== 'geen'){ state.figSeed++; placePeople(true); } }catch(_){ }   // the figures walk off while the scene comes back
     stage2 = setTimeout(()=>{ stage2 = null;
       if(returnShade !== null){ state.shade = returnShade; } if(returnMat !== null){ state.mat = returnMat; } if(returnOw !== null){ state.ow = returnOw; }
       try{ refreshMaterials(); syncUI(); }catch(_){ }
-      if(savedAuto){ Object.keys(savedAuto).forEach(k=>{ if(savedAuto[k]){ const el = document.getElementById(k); if(el){ el.checked = true; el.dispatchEvent(new Event('change')); } } }); }
-    }, 4000);
+      // the autos pick up where they were, without the immediate change a click on them gives
+      if(savedAuto){ Object.keys(savedAuto).forEach(k=>{ if(savedAuto[k]){ const el = document.getElementById(k); if(el) el.checked = true; state[k] = true; } }); try{ syncPlay(); }catch(_){ } }
+    }, 1800);
   }
   function armResume(){ if(holdT) clearTimeout(holdT); holdT = setTimeout(()=>{ holdT = null; exitReading(); }, 10000); }
 
@@ -3315,6 +3325,7 @@ function walkOut(p, obs, goal){
     let moved = false;
     Object.keys(set).forEach(k=>{ if(k === 'ps' || k === 'cam' || k === 'spread' || k === 'groups') return; if(k === 'arr' || k === 'n' || k === 'sc') moved = true; p.state[k] = set[k]; });
     p.state.ov = {};   // no per-form leftovers from an earlier example
+    items.forEach(m=>{ m.pin = null; m.frozen = false; });   // forms that were put aside follow the example again
     ex = (set.spread || set.groups) ? {arr: p.state.arr, n: p.state.n, spread: set.spread || 1, groups: set.groups || 0} : null;
     if(ex && ex.groups){   // each cluster: its own colour, its own family (shared seed), a little variation inside
       const cols = ['#e53935', '#1e88e5', '#fdd835', '#43a047'], fam = [{c:0.25, g:0.15, s:0.35}, {c:0.6, g:0.85, s:0.5}, {c:0.9, g:0.4, s:0.85}, {c:0.45, g:0.6, s:0.2}];
@@ -3343,7 +3354,8 @@ function walkOut(p, obs, goal){
 
   function layout(){
     const W = innerWidth, gts = [...document.querySelectorAll('#tabbar .gt')].map(b=>b.getBoundingClientRect().top).filter(t=>t > 0);
-    const under = gts.length ? Math.max(0, innerHeight - Math.min(...gts)) : 110;
+    const lines = [...document.querySelectorAll('#tabbar .card')].filter(cd=>!cd.querySelector('.gt[aria-pressed="true"]')).map(cd=>cd.getBoundingClientRect().top + 22).filter(t=>t > 0);
+    const under = lines.length ? Math.max(0, innerHeight - Math.min(...lines)) : gts.length ? Math.max(0, innerHeight - Math.min(...gts)) : 110;   // from the deck's top line down
     const deckTop = gts.length ? Math.max(200, Math.min(...gts) - 6) : innerHeight - 110;   // the tabs end above the deck's own tabs; an open page runs over them
     cards.forEach(c=>{ c.tab.style.fontSize = '14px'; c.tab.style.height = 'auto'; });
     let tallest = Math.max(...cards.map(c=>c.tab.offsetHeight));
@@ -3456,6 +3468,18 @@ function walkOut(p, obs, goal){
     c.tab.addEventListener('wheel', e=>{ if(scrollTabs(e.deltaY)) e.preventDefault(); }, {passive: false});
     grab(c, c.tab, true); grab(c, c.grip, false);
     c.tab.addEventListener('keydown', e=>{ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); c.out ? closeCard(c) : openCard(c); } });
+  });
+  cards.forEach(c=>{
+    const inner = c.paper.querySelector('.bl-inner'); let td = null;
+    inner.addEventListener('pointerdown', e=>{ td = (e.pointerType === 'mouse' || !c.out) ? null : {x: e.clientX, y: e.clientY, e0: c.edge, id: e.pointerId, on: false}; });
+    inner.addEventListener('pointermove', e=>{
+      if(!td || e.pointerId !== td.id) return; const dx = e.clientX - td.x, dy = e.clientY - td.y;
+      if(!td.on){ if(Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)){ td = null; return; } if(Math.abs(dx) < 10) return;
+        td.on = true; dragging = {c, x: td.x, y: td.y, e0: td.e0, moved: true, vscroll: false}; try{ inner.setPointerCapture(e.pointerId); }catch(_){ } enterReading(); }
+      setEdge(c, td.e0 + dx); });
+    const end = e=>{ if(!td || e.pointerId !== td.id) return; const on = td.on; td = null; if(!on) return; dragging = null;
+      if(c.edge < L.bd + 30) closeCard(c); else { c.out = true; c.tab.setAttribute('aria-expanded', 'true'); } };
+    inner.addEventListener('pointerup', end); inner.addEventListener('pointercancel', end);
   });
   addEventListener('keydown', e=>{ if(e.key === 'Escape' && outCard && outCard.out) closeCard(outCard); });
   // clicking beside the page closes it only when repeated: three short clicks within 2 s.
