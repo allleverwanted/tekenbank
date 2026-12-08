@@ -3182,8 +3182,9 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
     if(bmRaf) cancelAnimationFrame(bmRaf); bmRaf = 0;
     if(!list.length){ HG.style.opacity = '0'; bm = null; return; }
     const l = Math.min(...list.map(h => h.left)), t = Math.min(...list.map(h => h.top)), r2 = Math.max(...list.map(h => h.left + h.width)), b2 = Math.max(...list.map(h => h.top + h.height)), soft = list.some(h => h.soft);
-    const pad = soft ? 0 : (o.pad ?? 6), w = r2 - l + 2*pad, h = b2 - t + 2*pad, to = {x:(l + r2)/2, y:(t + b2)/2, w, h, r: Math.min(w, h) < 140 ? Math.min(w, h)/2 : 38, b: soft ? 46 : (o.blur ?? 6)};
+    const pad = soft ? 0 : (o.pad ?? 6), w = r2 - l + 2*pad, h = b2 - t + 2*pad, to = {x:(l + r2)/2, y:(t + b2)/2, w, h, r: (Math.min(w, h) < 140 || list.some(h => h.round)) ? Math.min(w, h)/2 : 38, b: soft ? 46 : (o.blur ?? 6)};
     if(!bm){ bm = {x:to.x, y:to.y, w:0, h:0, r:0, b:2}; HG.style.transition = 'none'; HG.style.opacity = '1'; paintBeam(); HG.getBoundingClientRect(); HG.style.transition = 'opacity .6s ease'; }   // the light starts as a point on the subject
+    if(o.follow){ bm = to; paintBeam(); return; }   // the subject moves by itself: the light is simply where it is
     const from = {...bm}, ms = live ? 260 : 600, t0 = performance.now();
     (function step(now){ const k = Math.min(1, (now - t0)/ms), e = 1 - Math.pow(1 - k, 4);   // fast away, a long soft landing
      
@@ -3210,7 +3211,7 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
     mob() ? null : {holes:()=>boxes('#presets button, #pAdd, #bLink', '999px'), text:'Presets: tik een nummer om een bewaarde opstelling terug te halen. Met + bewaar je de huidige. De schakel kopieert een link met al je presets.'},
     {holes:()=>boxes('#lgcut', '50%'), text:'De uitsparing op de rechterrand legt elke functie nog eens uit, en bevat de tekst die het project kadert.'},
   ].filter(Boolean);
-  const LAST = () => ({holes:()=>{ const v = q('#view'); if(!v) return []; const b = v.getBoundingClientRect(); return [{left:b.left + b.width*0.12, top:b.top + b.height*0.12, width:b.width*0.76, height:b.height*0.76, radius:'40px', soft:true}]; }, center:true, text: tapDesc() ? 'Interactie. Zoomen: knijp. Draaien: sleep op de achtergrond. Een vorm verplaats je door hem eerst te tikken en dan te slepen; tik hem dichtbij nog eens om hem te draaien.'
+  const LAST = () => ({holes:()=>{ const v = q('#view'); if(!v) return []; const b = v.getBoundingClientRect(); return [{left:b.left + b.width*0.04, top:b.top + b.height*0.06, width:b.width*0.92, height:b.height*0.88, radius:'50%', round:true, soft:true}]; }, center:true, text: tapDesc() ? 'Interactie. Zoomen: knijp. Draaien: sleep op de achtergrond. Een vorm verplaats je door hem eerst te tikken en dan te slepen; tik hem dichtbij nog eens om hem te draaien.'
                                             : 'Interactie. Zoomen: scrollen. Draaien: slepen op de achtergrond. Een vorm verplaats je door hem te slepen; dubbelklik de grond voor een overzicht.'});
   let steps = [], i = -1, cur = null, T = 0;
   window.tbIntroRunning = false;
@@ -3219,7 +3220,7 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
     const bl = Math.max(12, (W - bw)/2), bt = Math.max(12, (H - bh)/2 - H*0.04);
     B.style.left = bl + 'px'; B.style.top = bt + 'px';
     dimCol = (typeof isDark === 'function' && isDark()) ? '255,255,255' : '0,0,0'; sizeR();
-    R.classList.add('on'); setHoles(hs, live, st);
+    R.classList.add('on'); setHoles(hs, live, {...st, follow: live === 'follow'});
     const nt = B.querySelector('.nt'); nt.className = 'nt'; nt.style.left = nt.style.top = '';
     if(!hs.length || st.center) return;
     const l = Math.min(...hs.map(h => h.left)), t = Math.min(...hs.map(h => h.top)), r2 = Math.max(...hs.map(h => h.left + h.width)), b2 = Math.max(...hs.map(h => h.top + h.height));
@@ -3234,9 +3235,10 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
     T = setTimeout(()=>{
       if(cur.enter) try{ cur.enter(); }catch(_){ }
       T = setTimeout(()=>{ B.querySelector('p').textContent = cur.text; B.querySelector('.k').textContent = (i + 1) + '/' + steps.length; B.querySelector('.n').textContent = i === steps.length - 1 ? 'klaar' : 'volgende';
-        B.classList.add('on'); place(cur); }, 420);
+        B.classList.add('on'); cur.t0 = performance.now(); place(cur); }, 420);
     }, 200);
   }
+  (function follow(){ if(window.tbIntroRunning && cur && cur.track && B.classList.contains('on') && performance.now() - (cur.t0 || 0) > 750) place(cur, 'follow'); requestAnimationFrame(follow); })();   // a subject that moves by itself keeps its light, frame by frame
   function end(){ token++; window.tbIntroRunning = false; clearTimeout(T); if(cur && cur.leave) try{ cur.leave(); }catch(_){ } cur = null; B.classList.remove('on'); R.classList.remove('on'); HG.style.opacity = '0'; bm = null; if(bmRaf) cancelAnimationFrame(bmRaf); bmRaf = 0; }
   B.querySelector('.n').addEventListener('click', ()=> show(i + 1)); B.querySelector('.s').addEventListener('click', end);
   addEventListener('resize', ()=>{ if(window.tbIntroRunning && cur && B.classList.contains('on')) place(cur, true); });
