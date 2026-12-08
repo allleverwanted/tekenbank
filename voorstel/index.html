@@ -125,12 +125,14 @@
   #miniMode{display:none!important;position:absolute;top:-9px;left:50%;transform:translateX(-50%);padding:1px 6px;font-size:11px;border:1px solid var(--ink);background:var(--paper)}
   #miniMode:hover{background:var(--hover)}
   /* presets: centred at the top of the scene */
-  #presetsWrap{position:absolute;z-index:7;top:12px;left:max(12px, env(safe-area-inset-left, 0px));max-width:calc(100% - 190px);display:flex;align-items:center;gap:4px;padding:4px 6px;border-radius:999px;background:var(--glass);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);max-width:calc(100% - 24px)}
+  #presetsWrap{position:absolute;z-index:7;top:12px;left:max(12px, env(safe-area-inset-left, 0px));max-width:calc(100% - 190px);display:flex;align-items:center;gap:4px;padding:4px 0;max-width:calc(100% - 24px)}
   #presets{display:inline-flex;gap:4px;flex-wrap:wrap}
-  #presets button,#pAdd{min-width:26px;height:26px;padding:0 6px;border:1px solid var(--ink);border-radius:999px;font-variant-numeric:tabular-nums;touch-action:none;background:var(--paper);transition:background .18s ease-out}
+  #presets button,#pAdd{min-width:26px;height:26px;padding:0 6px;border:0;border-radius:999px;font-variant-numeric:tabular-nums;touch-action:none;background:var(--glass);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);transition:background .18s ease-out}
   #presets button:hover,#pAdd:hover{background:var(--hover)}
   #presets button.on{background:var(--ink);color:var(--paper)}
-  @media (pointer:coarse){ #presetsWrap{gap:10px;padding:6px 8px} #presets{gap:10px} #presets button,#pAdd{min-width:40px;height:40px;padding:0 10px;font-size:16px} }   /* a finger needs bigger, further apart presets */
+  .fp p.hint{margin:6px 0 2px;font-size:12px;line-height:1.4;opacity:.7}
+  #preHint{display:none} html.m #preHint{display:block}
+  @media (pointer:coarse){ #presetsWrap{gap:10px;padding:6px 0} #presets{gap:10px} #presets button,#pAdd{min-width:40px;height:40px;padding:0 10px;font-size:16px} }   /* a finger needs bigger, further apart presets */
   #presets button.drag{position:relative;z-index:3;transition:none;cursor:grabbing;box-shadow:0 2px 8px rgba(0,0,0,.18)}   /* a preset picked up to move */
   #pAdd{border-style:dashed}
   #bLink{width:30px;height:30px;flex:none;display:flex;align-items:center;justify-content:center;border:1px solid var(--ink);border-radius:999px;background:var(--glass);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);transition:background .18s ease-out}
@@ -190,7 +192,7 @@
   .selnr{margin-left:8px;font-size:14px;font-weight:400;color:var(--ink);letter-spacing:.02em}   /* the selected form these settings now apply to */
 
   .opts{display:flex;flex-wrap:wrap;gap:2px 4px}
-  .opts .br{flex-basis:100%;height:0}   /* studio, zwart and schets on a line of their own: the rooms, apart from the weather */
+  .opts .br{flex-basis:100%;height:0}   /* studio, duisternis and schets on a line of their own: the rooms, apart from the weather */
   .opt,.link,.act,.file{padding:2px 5px;transition:background .18s ease-out;cursor:pointer;user-select:none}
   .opt:hover,.link:hover,.act:hover,.file:hover{background:var(--hover)}
   .opt.on{background:var(--ink);color:var(--paper)}
@@ -399,7 +401,7 @@ body.kids #back{display:none}
 .bl-paper{clip-path:inset(0 0 var(--under, 0px) 0)}
 .bl-tab::before{content:"";position:absolute;left:-3px;top:0;bottom:0;width:4px;background:var(--paper);pointer-events:none}   /* covers the page's edge line behind the tab, no thin seam */   /* the page, its border included, ends at the deck's top line: nothing of it shows in the deck below */
 .bl-paper .bl-inner{touch-action:pan-y}   /* a sideways swipe in the text moves the page; up and down still scrolls */
-@media (pointer:coarse){ .bl-tab{width:40px} #presetsWrap{left:calc(max(12px, env(safe-area-inset-left, 0px)) + 42px)} }   /* a wider tab: a finger can take it away from the screen edge, where the browser's back swipe lives */
+@media (pointer:coarse){ .bl-tab{width:44px} .bl-tab::after{content:"";position:absolute;left:100%;top:-6px;bottom:-6px;width:22px} #presetsWrap{left:calc(max(12px, env(safe-area-inset-left, 0px)) + 46px)} }   /* a wider tab: a finger can take it away from the screen edge, where the browser's back swipe lives */
 .bl-paper ol.bl-list{margin:0 0 12px;padding-left:22px}
 .bl-paper ol.bl-list li{margin:0 0 2px}
 .bl-paper .bl-inner a{color:inherit;text-decoration:underline;text-underline-offset:2px}
@@ -479,8 +481,8 @@ body.kids #back{display:none}
         <header><span class="ttl">publiek</span><span class="ctl"><label class="tg" title="auto-cyclus"><input type="checkbox" id="autoPub"><i></i>auto</label><button class="act" id="people" title="nieuwe plaatsing">andere</button><button class="x" aria-label="sluiten" title="sluiten">×</button></span></header>
         <div class="frame">
           <label class="row">publiek <select id="who"><option value="geen">niemand</option><option value="kind" selected>kind</option><option value="volw">volwassene</option><option value="beide">kind + volwassene</option><option value="groep">groep</option></select></label>
-          <label class="row">stijl <select id="figType"><option value="stokvol">stokfiguur</option><option value="kleur">pop</option></select></label>
-          <div class="tgs"><label class="tg"><input type="checkbox" id="tFlat" checked><i></i>2D, kijkt naar camera</label></div>
+          <div class="tgs"><label class="tg"><input type="checkbox" id="tFlat" checked><i></i>vlak (2D)</label></div>
+          <p class="hint">Aan: de figuren zijn getekend, plat als een stokfiguur op papier, en draaien altijd naar je toe, hoe je de camera ook verplaatst. Uit: het zijn echte stokfiguren in de ruimte; ga ernaast staan en je ziet ze van opzij.</p>
         </div>
       </section>
       </div>
@@ -508,7 +510,7 @@ body.kids #back{display:none}
         <header><span class="ttl">omgeving</span><span class="ctl"><label class="tg" title="auto-cyclus"><input type="checkbox" id="autoEnv"><i></i>auto</label><button class="x" aria-label="sluiten" title="sluiten">×</button></span></header>
         <div class="frame">
           <div class="opts" id="env">
-            <button class="opt" data-e="ochtend">ochtend</button><button class="opt" data-e="dag">dag</button><button class="opt on" data-e="hemel">wolkjes</button><button class="opt" data-e="regen">regen</button><button class="opt" data-e="bewolkt">bewolkt</button><button class="opt" data-e="avond">avond</button><button class="opt" data-e="nacht">nacht</button><span class="br" aria-hidden="true"></span><button class="opt" data-e="studio">studio</button><button class="opt" data-e="zwart">zwart</button><button class="opt" data-e="wit">schets</button>
+            <button class="opt" data-e="ochtend">ochtend</button><button class="opt" data-e="dag">dag</button><button class="opt on" data-e="hemel">wolkjes</button><button class="opt" data-e="regen">regen</button><button class="opt" data-e="bewolkt">bewolkt</button><button class="opt" data-e="avond">avond</button><button class="opt" data-e="nacht">nacht</button><span class="br" aria-hidden="true"></span><button class="opt" data-e="studio">studio</button><button class="opt" data-e="zwart">duisternis</button><button class="opt" data-e="wit">schets</button>
           </div>
           <div><label class="file"><input id="pano" type="file" accept="image/*" style="display:none">360°-foto kiezen</label></div>
           <div id="panoCtl" style="display:none">
@@ -546,6 +548,7 @@ body.kids #back{display:none}
             <div>kleinste opening <b id="rO">–</b></div>
             <div id="rW" style="margin-top:4px"></div>
           </div>
+          <p class="hint" id="preHint">Presets: tik een nummer om een bewaarde opstelling terug te halen. Met + bewaar je de huidige. De schakel kopieert een link met al je presets.</p>
         </div>
       </section>
       </div>
@@ -760,6 +763,7 @@ function leafPointsMaterial(size, tex, wind){
       '\ttransformed.z += cos(uTime*0.85 + position.x*0.6 + position.y*0.3)*0.04*hf;',
       '\ttransformed.y += sin(uTime*1.6 + position.x*1.3 + position.z)*0.012*hf;',
       '\tvRot += sin(uTime*1.3 + rot*3.0)*0.18*hf;', '#endif'].join('\n'));
+    sh.vertexShader = sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n\tgl_PointSize = max(gl_PointSize, 2.6);');   // zoomed out a leaf stays a speck instead of vanishing: the crown keeps its body
     sh.fragmentShader = 'varying float vRot;\n' + sh.fragmentShader.replace('#include <map_particle_fragment>', [
       '#if defined( USE_MAP ) || defined( USE_ALPHAMAP )',
       '  vec2 pc = gl_PointCoord - 0.5; float cs = cos(vRot), sn = sin(vRot);',
@@ -1565,8 +1569,8 @@ const ENVS = {
   bewolkt: {bg:0xd9d4cc, fog:[16,72], sun:[0xf4e2cc,0.6], hemi:[0xe6e2dc,0x958f86,1.0], ground:0x8b9a78, canopy:0x5e744a, sunPos:[12,7,4], pr:0.3, hz:0.16, trunk:0x564a3d, cb:1},   // late afternoon under cloud, already a little of the evening's warmth
   regen:   {bg:0xaab1b7, fog:[10,48], sun:[0xdfe5ea,0.22], hemi:[0xc9d1d8,0x5f655f,1.0], ground:0x5f6f55, canopy:0x46603d, sunPos:[4,16,8], pr:1, trunk:0x463d35, cb:0.85, rf:0.6},
   avond:   {bg:0xcdb9aa, fog:[26,120], sun:[0xffa25a,1.25], hemi:[0xcbbfcf,0x5a5450,0.7], ground:0x7a845e, canopy:0x52653f, sunPos:[-14,2.8,-3], hz:0.42, trunk:0x4c4038},   // evening: a low orange sun from the west, a warm haze; still light, not yet night
-  nacht:   {bg:0x161b21, fog:[18,64],  sun:[0xccd6e4,0.24], hemi:[0x3b4450,0x13161a,0.64], ground:0x29332c, canopy:0x222e26, sunPos:[-6,10,-8], trunk:0x1d1c1a, dk:1, rf:0.18},   // moonlight: faint shadows, a little lighter so a screen in daylight still shows it
-  studio:  {bg:0xf7f7f5, fog:[300,600], sun:[0xffffff,1.2], hemi:[0xffffff,0xd6d6d2,1.1], ground:0xd9d9d4, canopy:0x9a9a94, sunPos:[6,12,8]},
+  nacht:   {bg:0x1a212b, fog:[34,150],  sun:[0xccd6e4,0.34], hemi:[0x45525f,0x181c21,0.78], ground:0x2d3a31, canopy:0x2c3b30, sunPos:[-6,10,-8], trunk:0x1d1c1a, dk:1, rf:0.18},   // moonlight: faint shadows, a little lighter so a screen in daylight still shows it
+  studio:  {bg:0xf7f7f5, fog:[22,85], sun:[0xffffff,1.2], hemi:[0xffffff,0xe4e4e0,1.1], ground:0xe9e9e5, canopy:0x6c8f52, sunPos:[6,12,8]},   // an endless white floor that melts into the backdrop, with the green linde
   zwart:   {bg:0x000000, fog:[30,110], sun:[0xffffff,1.25], hemi:[0xffffff,0x050505,0.5], ground:0x070707, canopy:0x1c1c1c, sunPos:[5,14,7], trunk:0x1c1c1c, dk:1, rf:0.6},   // a black stage: pure black, one clear white light, nothing blue like the night
   ochtend: {bg:0xe3e1dc, fog:[5,46], sun:[0xffd4a6,1.1], hemi:[0xdfe4ea,0x8c907f,0.85], ground:0x8fa27f, canopy:0x5f7d4d, sunPos:[15,4,7], hz:0.32},   // early morning: mist, a low warm sun from the east
   wit:     {bg:0xffffff, fog:[9000,9999], sun:[0xffffff,1.0], hemi:[0xffffff,0xffffff,1.0], ground:0xffffff, canopy:0xffffff, sunPos:[6,12,8]},
@@ -1613,6 +1617,8 @@ function applyStyle(){
   horizon.visible = drawing && state.groundOn;
   grid.visible = state.gridOn && !panoActive() && (state.groundOn || drawing); grid.material.opacity = drawing ? 0.5 : dark ? 0.15 : 0.35;   // in the sketch the grid is drawn in light grey on the paper
   if(grid.material.color){ grid.material.vertexColors = !drawing; grid.material.color.setHex(drawing ? 0xbdbdbd : 0xffffff); grid.material.needsUpdate = true; }
+  if(state.env === 'studio' && !state.treeOn){ state.treeOn = true; $('tTree').checked = true; }   // the studio always has its linde
+  if(typeof setSeason === 'function' && ptree.userData.month !== seasonMonth()) setSeason(seasonMonth());
   tree.visible = state.treeOn && state.treeSimple; ptree.visible = state.treeOn && !state.treeSimple; tintPointTree(); setOpts('treeKind', 't', state.treeSimple ? 'eenvoudig' : 'punten');
   renderer.shadowMap.enabled = state.shadow;
   tree.traverse(o=>{ if(o.isMesh) o.castShadow = !drawing; }); ptree.traverse(o=>{ if(o.userData.casts) o.castShadow = !drawing && (!o.userData.crown || ptree.userData.crownShadow !== false); }); ground.receiveShadow = renderer.shadowMap.enabled;
@@ -1715,7 +1721,7 @@ function syncUI(){
   $('cx').value = Math.round(state.complexity*100); $('sp').value = Math.round(state.spatial*100); $('geo').value = Math.round(state.geo*100); $('var').value = Math.round(state.variation*100); $('autoFam').checked = state.autoFam;
   pickEl.value = state.color; $('multi').checked = state.multi; $('ow').value = state.ow;
   $('tGround').checked = state.groundOn; $('tTree').checked = state.treeOn; $('tShadow').checked = state.shadow; $('tGrid').checked = state.gridOn;
-  $('who').value = state.who; if(!isStick(state.figType)) state.figType = state.figType === 'kleur' ? 'kleur' : 'stokvol'; $('figType').value = state.figType; $('tFlat').checked = state.flat; $('tSupport').checked = state.support; $('autoPub').checked = state.autoPub; $('autoEnv').checked = !!state.autoEnv; syncPlay();
+  $('who').value = state.who; state.figType = 'stokvol'; $('tFlat').checked = state.flat; $('tSupport').checked = state.support; $('autoPub').checked = state.autoPub; $('autoEnv').checked = !!state.autoEnv; syncPlay();
   $('tOrtho').checked = state.ortho; $('tFollow').checked = state.follow;
 }
 
@@ -1830,7 +1836,6 @@ addEventListener('keydown', e=>{ const tn = e.target.tagName; if(tn==='INPUT' ||
   else if(k==='c') $('reframe').click();
   else if(k==='b') $('viewTop').click();
   else if(k==='v') $('viewFront').click(); });
-$('figType').addEventListener('change', e=>{ state.figType = e.target.value; rebuildFigures(); applyStyle(); });
 onTg('tFlat', v=>{ state.flat = v; rebuildFigures(); applyStyle(); });
 onTg('tSupport', v=>{ state.support = v; buildSupports(); supportGroup.visible = true; applyStyle(); });
 onTg('tOrtho', v=>{ state.ortho = v; const pos = camera.position.clone(); camera = v ? ortho : persp; camera.position.copy(pos); makeControls(); resize(); frame(false, true); applyStyle(); });
@@ -1910,7 +1915,7 @@ fps.forEach(p=>{
 setPanel($('fpFam'), true);   // on opening, only the familie panel
 const PANEL_AUTO = {fpArr:'auto', fpFam:'autoFam', fpEnv:'autoEnv'};   /* publiek: whatever you change there, its auto keeps going */
 Object.entries(PANEL_AUTO).forEach(([id, key])=>{ const fr = $(id).querySelector('.frame'), stop = ()=>{ if(state[key]){ state[key] = false; $(key).checked = false; syncPlay(); } };
-  const keep = e => id === 'fpPub' && e.target.closest && e.target.closest('#figType, #tFlat'); fr.addEventListener('input', e=>{ if(!keep(e)) stop(); }); fr.addEventListener('change', e=>{ if(!keep(e)) stop(); }); fr.addEventListener('click', e=>{ if(e.target.closest('button')) stop(); }); fr.addEventListener('pointerdown', e=>{ if(e.target.closest('canvas')) stop(); }); });
+  const keep = e => id === 'fpPub' && e.target.closest && e.target.closest('#tFlat'); fr.addEventListener('input', e=>{ if(!keep(e)) stop(); }); fr.addEventListener('change', e=>{ if(!keep(e)) stop(); }); fr.addEventListener('click', e=>{ if(e.target.closest('button')) stop(); }); fr.addEventListener('pointerdown', e=>{ if(e.target.closest('canvas')) stop(); }); });
 
 /* ============================================================ DIRECTION BALL (opstelling · zelfde richting) */
 // a small orbitable sphere: drag it to turn all forms together, in any direction; double-click returns to upright
@@ -2707,7 +2712,7 @@ mini.addEventListener('pointerleave', ()=>{ miniFocus = -1; });
 
 /* --- light and season: the sun follows the real time of day in Brussels; the month (today, or the one picked in the bar) sets the season of the linde --- */
 const MONTHS = ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
-function seasonMonth(){ return state.month >= 0 ? state.month : new Date().getMonth(); }
+function seasonMonth(){ if(state.env === 'studio') return 6; return state.month >= 0 ? state.month : new Date().getMonth(); }
 function sunNow(){
   const now = new Date(), y = now.getFullYear(), d = state.month >= 0 ? new Date(y, state.month, 15) : now, doy = Math.round((d - new Date(y, 0, 1))/864e5) + 1;
   const lat = 50.85*Math.PI/180, dec = 23.44*Math.PI/180*Math.sin(2*Math.PI*(284 + doy)/365), hrs = now.getUTCHours() + now.getUTCMinutes()/60 + 4.35/15, H = (hrs - 12)*15*Math.PI/180;
@@ -3084,9 +3089,10 @@ function tickHome(){ const play = $('play'); if(play && homeB.previousSibling !=
   // only when it is needed: when a good part of the forms has gone out of the picture, or they have shrunk to a speck
   if(camHome && camAnim.t >= 1 && !state.top && items.length){ const W = view.clientWidth, H = view.clientHeight; let inside = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     items.forEach(m=>{ const [x, y, z] = scr(m.mesh.position); if(z > -1 && z < 1 && x > 0 && x < W && y > 0 && y < H) inside++; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
-    lost = inside < items.length*0.6 || (items.length > 1 && Math.hypot(x1 - x0, y1 - y0) < Math.min(W, H)*0.06); }
+    lost = inside < items.length*0.34 || (items.length > 1 && Math.hypot(x1 - x0, y1 - y0) < Math.min(W, H)*0.035); }
   else if(state.top) lost = true;
-  homeB.classList.toggle('on', lost); }
+  lostN = lost ? lostN + 1 : 0; homeB.classList.toggle('on', lostN >= 6 || (homeB.classList.contains('on') && lost)); }   // only after ~2.4 s of really being lost
+var lostN = 0;
 setInterval(tickHome, 400);
 
 // play always floats top right in the scene (the top bar is gone)
@@ -3207,6 +3213,79 @@ function walkOut(p, obs, goal){
   setInterval(()=>{ try{ const bg = scene.background && scene.background.isColor ? scene.background : null; if(!bg) return;
     _c.copy(bg); if(sky.visible) _c.lerp(skyMat.uniforms.top.value, Math.min(1, skyMat.uniforms.op.value)*0.85);
     const hx = '#' + _c.getHexString(); if(hx === last) return; last = hx; meta.setAttribute('content', hx); document.documentElement.style.background = hx; document.body.style.background = hx; }catch(_){} }, 500); }
+
+/* ============================================================ INTRO: the grouped functions, pointed out one by one in white balloons */
+window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its own steps; they come last
+(function(){
+  const css = document.createElement('style'); css.textContent = `
+  #introRing{position:fixed;z-index:89;pointer-events:none;border-radius:10px;box-shadow:0 0 0 1px #fff,0 0 0 3px #000;opacity:0;transition:opacity .25s,left .3s,top .3s,width .3s,height .3s}
+  #introRing.on{opacity:1}
+  #intro{position:fixed;z-index:90;box-sizing:border-box;width:min(290px,calc(100vw - 24px));padding:10px 14px 8px;background:#fff;color:#000;border:1px solid #000;font:14px/1.4 var(--font,system-ui);opacity:0;transform:translateY(4px);transition:opacity .22s,transform .22s}
+  #intro.on{opacity:1;transform:none}
+  #intro p{margin:0 0 6px}
+  #intro .ib{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  #intro button{all:unset;cursor:pointer;color:#000;text-decoration:underline;text-underline-offset:3px;padding:8px 2px;font:inherit;-webkit-tap-highlight-color:transparent}
+  #intro .n{margin-left:auto}
+  #intro .k{opacity:.55;font-size:12px}
+  #intro .nt{position:absolute;width:10px;height:10px;background:#fff;border:solid #000;border-width:0;transform:rotate(45deg);display:none}
+  #intro.up .nt{display:block;bottom:-6px;border-width:0 1px 1px 0} #intro.down .nt{display:block;top:-6px;border-width:1px 0 0 1px}`;
+  document.head.appendChild(css);
+  const B = document.createElement('div'); B.id = 'intro'; B.setAttribute('role', 'dialog'); B.setAttribute('aria-live', 'polite');
+  B.innerHTML = '<p></p><div class="ib"><button type="button" class="s">overslaan</button><span class="k"></span><button type="button" class="n">volgende</button></div><i class="nt"></i>';
+  const R = document.createElement('div'); R.id = 'introRing'; document.body.append(R, B);
+  const q = sel => document.querySelector(sel), vis = el => el && el.offsetParent !== null && el.getBoundingClientRect().width > 0;
+  const mob = () => document.documentElement.classList.contains('m');
+  const openGt = fp => { const b = q('#tabbar .gt[data-fp="' + fp + '"]'); if(b && b.getAttribute('aria-pressed') !== 'true') b.click(); };
+  const closeGt = () => { const b = q('#tabbar .gt[aria-pressed="true"]'); if(b) b.click(); };
+  const tapDesc = () => matchMedia('(pointer:coarse)').matches;
+  const STEPS = () => [
+    {el:'#tabbar .titles', enter:()=>openGt('fpArr') , leave:closeGt,
+      text:'De knoppen onderaan. Trek er één omhoog: opstelling, familie, materiaal, omgeving, publiek en camera. Elke groep houdt zijn eigen schuiven bij elkaar.'},
+    {el:'#presetsWrap', enter:()=>{ if(mob()) openGt('fpOut'); }, leave:()=>{ if(mob()) closeGt(); },
+      text:'Presets: tik een nummer om een bewaarde opstelling terug te halen. Met + bewaar je de huidige. De schakel kopieert een link met al je presets.' + (mob() ? ' Je vindt ze onder opslaan.' : '')},
+    {el:'#play',
+      text:'Speel en pauzeer: de simulatie laat opstelling, vormen, materiaal en omgeving vanzelf wisselen.' + (q('#back') ? ' De pijl ernaast gaat een stap terug.' : '')},
+    {el:'#lgrip', text:'De holte op de rechterrand opent de legende: wat elke knop en toets doet.'},
+    {el:'#cap', alt:'#view', text:'De rode tekst benoemt wat je nu ziet: de opstelling, de familie, de omgeving.'},
+    {el:'#view', center:true,
+      text: tapDesc() ? 'Zoomen: knijp. Draaien: sleep op de achtergrond. Een vorm verplaats je door hem eerst te tikken en dan te slepen; tik hem dichtbij nog eens om hem te draaien.'
+                      : 'Zoomen: scrollen. Draaien: slepen op de achtergrond. Een vorm verplaats je door hem te slepen; dubbelklik de grond voor een overzicht.'},
+  ];
+  let steps = [], i = -1, cur = null, T = 0, running = false;
+  function place(st){
+    let el = q(st.el); if(!vis(el) || (st.el === '#cap' && el.hidden)) el = st.alt ? q(st.alt) : null; if(!vis(el)) el = null;
+    const W = innerWidth, H = innerHeight, bw = B.offsetWidth, bh = B.offsetHeight;
+    if(!el || st.center || st.el === '#view'){
+      R.classList.remove('on'); B.classList.remove('up', 'down');
+      B.style.left = Math.max(12, (W - bw)/2) + 'px'; B.style.top = Math.max(12, H*0.34 - bh/2) + 'px'; return; }
+    const r = el.getBoundingClientRect(), pad = 5;
+    Object.assign(R.style, {left:(r.left - pad) + 'px', top:(r.top - pad) + 'px', width:(r.width + 2*pad) + 'px', height:(r.height + 2*pad) + 'px'}); R.classList.add('on');
+    const above = r.top > H/2, cx = r.left + r.width/2, left = Math.max(12, Math.min(W - bw - 12, cx - bw/2));
+    B.style.left = left + 'px'; B.style.top = (above ? Math.max(12, r.top - bh - 16) : Math.min(H - bh - 12, r.bottom + 16)) + 'px';
+    B.classList.toggle('up', above); B.classList.toggle('down', !above); B.querySelector('.nt').style.left = Math.max(14, Math.min(bw - 24, cx - left - 5)) + 'px';
+  }
+  function show(n){
+    if(cur && cur.leave) try{ cur.leave(); }catch(_){ }
+    i = n; cur = steps[i]; if(!cur){ end(); return; }
+    B.classList.remove('on'); R.classList.remove('on'); clearTimeout(T);
+    T = setTimeout(()=>{
+      if(cur.enter) try{ cur.enter(); }catch(_){ }
+      T = setTimeout(()=>{ B.querySelector('p').textContent = cur.text; B.querySelector('.k').textContent = (i + 1) + '/' + steps.length; B.querySelector('.n').textContent = i === steps.length - 1 ? 'klaar' : 'volgende';
+        B.classList.add('on'); place(cur); requestAnimationFrame(()=>place(cur)); }, 420);
+    }, 260);
+  }
+  function end(){ running = false; clearTimeout(T); if(cur && cur.leave) try{ cur.leave(); }catch(_){ } cur = null; B.classList.remove('on', 'up', 'down'); R.classList.remove('on'); try{ localStorage.setItem('tb-intro-v1', '1'); }catch(_){ } }
+  B.querySelector('.n').addEventListener('click', ()=> show(i + 1)); B.querySelector('.s').addEventListener('click', end);
+  addEventListener('resize', ()=>{ if(running && cur && B.classList.contains('on')) place(cur); });
+  addEventListener('keydown', e=>{ if(running && e.key === 'Escape') end(); });
+  window.tbIntro = function(){ if(running) return; running = true; steps = STEPS().concat((window.tbIntroExtra || []).map(s => typeof s === 'function' ? s() : s)); show(0); };
+  const again = document.createElement('button'); again.type = 'button'; again.className = 'link'; again.id = 'introAgain'; again.textContent = 'uitleg opnieuw tonen';
+  again.addEventListener('click', ()=>{ setLegend(false); setTimeout(()=>window.tbIntro(), 500); });
+  const lg = q('#legend'); if(lg) lg.insertBefore(again, lg.firstChild);
+  // once, at the first visit, as soon as nothing else (the hosting page's gate) lies over the scene
+  let seen = false; try{ seen = !!localStorage.getItem('tb-intro-v1'); }catch(_){ }
+  if(!seen && !document.body.classList.contains('kids')){ const w = setInterval(()=>{ const g = document.getElementById('gate'); if(g && !g.hidden) return; if(!document.getElementById('tabbar').children.length) return; clearInterval(w); setTimeout(()=>window.tbIntro(), 1800); }, 600); }
+})();
 
 
 // ===================== indieningsversie: eenvoudig wachtwoord =====================
@@ -3486,6 +3565,11 @@ function walkOut(p, obs, goal){
     inner.addEventListener('pointerup', end); inner.addEventListener('pointercancel', end);
   });
   addEventListener('keydown', e=>{ if(e.key === 'Escape' && outCard && outCard.out) closeCard(outCard); });
+  // with a page open the scene behind it holds still: a drag on the background does not turn the model (zooming still works)
+  document.addEventListener('pointerdown', e=>{ if(outCard && outCard.out && !dragging && e.target && e.target.tagName === 'CANVAS') e.stopPropagation(); }, true);
+  // the last step of the app's own intro: the pages on the left
+  (window.tbIntroExtra = window.tbIntroExtra || []).push(()=>({el: '.bl-tab', text: 'Links liggen de bladen met de tekst van het voorstel. Trek een tab open; verwijzingen in de tekst tonen het voorbeeld in de simulatie, en sluiten brengt je terug.',
+    enter: ()=>{ const c = cards[0]; animTo(c, Math.round(L.pw * 0.1)); }, leave: ()=>{ const c = cards[0]; if(!c.out) animTo(c, L.bd); }}));
   // clicking beside the page closes it only when repeated: three short clicks within 2 s.
   // One click, or dragging to orbit the model, leaves the page open (also half open); two would be the app's own double-click.
   let bes = null, besN = 0, besT = 0;
