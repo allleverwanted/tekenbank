@@ -3226,7 +3226,7 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
 (function(){
   const DIM = 0.25;   // how far everything but the subject fades: black over a day scene, white over a dark one
   const css = document.createElement('style'); css.textContent = `
-  #introRing{position:fixed;left:0;top:0;z-index:89;pointer-events:none;opacity:0;transition:opacity .5s}
+  #introRing{position:fixed;left:0;top:0;z-index:89;pointer-events:none;opacity:0;transition:opacity .5s} #introRing .mw{x:0;y:0}
   #introRing.on{opacity:1}
   #intro{position:fixed;z-index:90;box-sizing:border-box;width:min(300px,calc(100vw - 24px));padding:10px 14px 8px;background:#fff;color:#000;border:1px solid #000;font:14px/1.4 var(--font,system-ui);opacity:0;transition:opacity .25s,left .3s,top .3s}
   #intro.on{opacity:1}
@@ -3243,61 +3243,64 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
   document.head.appendChild(css);
   const B = document.createElement('div'); B.id = 'intro'; B.setAttribute('role', 'dialog'); B.setAttribute('aria-live', 'polite');
   B.innerHTML = '<p></p><div class="ib"><button type="button" class="s">overslaan</button><span class="k"></span><button type="button" class="n">volgende</button></div><i class="nt"></i>';
-  // the dimming layer: one drawing with a hole exactly the shape of each subject; the holes glide from one subject to the next
-  const NS = 'http://www.w3.org/2000/svg', R = document.createElementNS(NS, 'svg'), RP = document.createElementNS(NS, 'path'); R.id = 'introRing'; RP.setAttribute('fill-rule', 'evenodd'); R.appendChild(RP);
+  // the dimming layer: a mask with a hole exactly the shape of each subject. A change of subject first fades the old light out, then the new one in; nothing glides in pieces.
+  const NS = 'http://www.w3.org/2000/svg', R = document.createElementNS(NS, 'svg'); R.id = 'introRing';
+  R.innerHTML = '<defs><filter id="introBlur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="46"/></filter><mask id="introMask" maskUnits="userSpaceOnUse"><rect class="mw" fill="#fff"/><g id="introHoles" fill="#000"></g></mask></defs><rect class="dim" mask="url(#introMask)"/>';
+  const HG = R.querySelector('#introHoles'); HG.style.transition = 'opacity .45s ease'; HG.style.opacity = '0';
   document.body.append(R, B);
   const q = sel => document.querySelector(sel), vis = el => el && el.offsetParent !== null && el.getBoundingClientRect().width > 0;
   const mob = () => document.documentElement.classList.contains('m');
   const tapDesc = () => matchMedia('(pointer:coarse)').matches;
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const rad = (h, v) => { const m = String(v || '0').match(/[\d.]+(px|%)?/); if(!m) return 0; const n = parseFloat(m[0]); return m[1] === '%' ? Math.min(h.width, h.height)*n/100 : Math.min(n, Math.min(h.width, h.height)/2); };
-  const rr = h => { const x = h.l, y = h.t, w = h.w, hh = h.h, r = Math.max(0, Math.min(h.r, w/2, hh/2));
-    return `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + hh - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + hh}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + hh - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`; };
-  let holes = [], tween = null, dimCol = '0,0,0';
-  const sizeR = () => { R.setAttribute('width', innerWidth); R.setAttribute('height', innerHeight); };
-  function paint(){ const W = innerWidth, H = innerHeight; RP.setAttribute('d', `M0 0H${W}V${H}H0Z` + holes.map(rr).join('')); RP.setAttribute('fill', `rgba(${dimCol},${DIM})`); }
-  function glideTo(list, ms = 900){
-    sizeR(); const to = list.map(h => ({l:h.left, t:h.top, w:h.width, h:h.height, r:rad(h, h.radius)}));
-    let from = holes.map(h => ({...h}));
-    const mid = a => a.length ? {x:a.reduce((s, h) => s + h.l + h.w/2, 0)/a.length, y:a.reduce((s, h) => s + h.t + h.h/2, 0)/a.length} : {x:innerWidth/2, y:innerHeight/2};
-    const dot = (p) => ({l:p.x, t:p.y, w:0, h:0, r:0});
-    const fm = mid(from.length ? from : to), tm = mid(to);
-    while(from.length < to.length) from.push(from.length ? {...from[from.length - 1]} : dot(tm));
-    const out = [...to]; while(out.length < from.length) out.push(dot(out.length ? {x:out[out.length - 1].l + out[out.length - 1].w/2, y:out[out.length - 1].t + out[out.length - 1].h/2} : fm));
-    if(tween) cancelAnimationFrame(tween); const t0 = performance.now();
-    (function step(now){ const k = Math.min(1, (now - t0)/ms), e = k < .5 ? 2*k*k : 1 - Math.pow(-2*k + 2, 2)/2;
-      holes = from.map((a, i) => { const b = out[i]; return {l:a.l + (b.l - a.l)*e, t:a.t + (b.t - a.t)*e, w:a.w + (b.w - a.w)*e, h:a.h + (b.h - a.h)*e, r:a.r + (b.r - a.r)*e}; }); paint();
-      if(k < 1) tween = requestAnimationFrame(step); else { tween = null; holes = to; paint(); } })(t0);
+  let dimCol = '0,0,0', swapTok = 0, haveHoles = false;
+  const sizeR = () => { const W = innerWidth, H = innerHeight; R.setAttribute('width', W); R.setAttribute('height', H); const m = R.querySelector('#introMask'); m.setAttribute('x', 0); m.setAttribute('y', 0); m.setAttribute('width', W); m.setAttribute('height', H);
+    [R.querySelector('.mw'), R.querySelector('.dim')].forEach(r => { r.setAttribute('width', W); r.setAttribute('height', H); }); R.querySelector('.dim').setAttribute('fill', `rgba(${dimCol},${DIM})`); };
+  function glyphClones(svg){ const out = []; svg.querySelectorAll('path,rect').forEach(e => { const m = e.getScreenCTM(); if(!m) return; const c = document.createElementNS(NS, e.tagName);
+      ['d', 'x', 'y', 'width', 'height', 'rx', 'stroke-width', 'stroke-linejoin', 'stroke-linecap'].forEach(a => { if(e.hasAttribute(a)) c.setAttribute(a, e.getAttribute(a)); });
+      c.setAttribute('fill', e.getAttribute('fill') === 'none' ? 'none' : '#000'); if(e.getAttribute('stroke')) c.setAttribute('stroke', '#000'); c.setAttribute('transform', `matrix(${m.a} ${m.b} ${m.c} ${m.d} ${m.e} ${m.f})`); out.push(c); }); return out; }
+  function build(list){ HG.textContent = ''; HG.removeAttribute('filter');
+    list.forEach(h => { if(h.glyph){ glyphClones(h.glyph).forEach(c => HG.appendChild(c)); return; }
+      const r = document.createElementNS(NS, 'rect'); r.setAttribute('x', h.left); r.setAttribute('y', h.top); r.setAttribute('width', h.width); r.setAttribute('height', h.height); const rx = rad(h, h.radius); r.setAttribute('rx', rx);
+      if(h.soft) r.setAttribute('filter', 'url(#introBlur)'); HG.appendChild(r); }); }
+  // live: the same subject has moved a little, no fade; otherwise out, change, in
+  function setHoles(list, live){
+    sizeR(); const my = ++swapTok;
+    if(live || !haveHoles){ build(list); HG.style.opacity = list.length ? '1' : '0'; haveHoles = list.length > 0; return; }
+    HG.style.opacity = '0'; haveHoles = false;
+    setTimeout(()=>{ if(my !== swapTok) return; build(list); HG.getBoundingClientRect(); HG.style.opacity = list.length ? '1' : '0'; haveHoles = list.length > 0; }, 520);
   }
   let token = 0, spot = null;   // spot: the subject while a step moves its light by itself (the tabs)
   const box = el => { const b = el.getBoundingClientRect(); return {left:b.left, top:b.top, width:b.width, height:b.height, radius:getComputedStyle(el).borderRadius}; };
   const boxes = (sel, radius) => [...document.querySelectorAll(sel)].filter(vis).map(e => ({...box(e), ...(radius ? {radius} : {})}));
-  const lightTabs = async () => { const my = token, cards = [...document.querySelectorAll('#tabbar .card')].filter(c => !c.querySelector('.gt[aria-pressed="true"]')).slice(0, 2);   // red, then blue
+  const cardBox = c => { const b = c.getBoundingClientRect(); return {left:b.left, top:b.top, width:b.width, height:b.height, radius:'6px'}; };
+  const cardsLit = () => [...document.querySelectorAll('#tabbar .card')].filter(c => !c.querySelector('.gt[aria-pressed="true"]')).slice(0, 2);   // red, then blue
+  const lightTabs = async () => { const my = token, cards = cardsLit();
     await wait(700);
-    for(const c of cards){ if(my !== token) break; c.classList.add('ihl'); const g = c.querySelector('.gt'); await wait(250); const b = box(g); spot = [{...b, radius:'6px'}]; if(cur) place(cur, 1100); await wait(2300); c.classList.remove('ihl'); await wait(250); }
+    for(const c of cards){ if(my !== token) break; c.classList.add('ihl'); await wait(300); spot = [cardBox(c)]; if(cur) place(cur); await wait(2600); c.classList.remove('ihl'); await wait(300); }
     if(my === token){ spot = null; } };
   const wiggle = async () => { const my = token, was = state.month; await wait(500); for(const m of [2, 5, 8, 11, 0]){ if(my !== token) break; state.month = m; applySeason(); await wait(1300); } state.month = was; applySeason(); };
   const playOn = on => [q('#play'), q('#back')].forEach(b => b && b.classList.toggle('ihlr', on));
-  const glyphs = () => [q('#back'), q('#play')].filter(vis).map(b => { const s = b.querySelector('svg'); return {...box(s || b), radius:'4px'}; });
+  const glyphs = () => [q('#back'), q('#play')].filter(Boolean).flatMap(b => [...b.querySelectorAll('svg')].filter(s => s.getBoundingClientRect().width > 0).map(s => ({...box(s), glyph:s})));
   const STEPS = () => [
     {center:true, text:'Een korte rondleiding door de functies van deze pagina.'},
-    {holes:()=>spot || boxes('#tabbar .card .gt', '6px').slice(0, 2), enter:lightTabs, leave:()=>{ spot = null; document.querySelectorAll('#tabbar .card.ihl').forEach(c=>c.classList.remove('ihl')); },
+    {holes:()=>spot || cardsLit().map(cardBox), enter:lightTabs, leave:()=>{ spot = null; document.querySelectorAll('#tabbar .card.ihl').forEach(c=>c.classList.remove('ihl')); },
       text:'Instellingen: de knoppen onderaan. Elke groep heeft zijn eigen parameters, sliders en keuzes. Experimenteer er vrij mee: dit is de kern van de pagina.'},
     {holes:()=>boxes('#months .mo', '999px'), enter:wiggle, text:'Onder de instellingen vind je de maanden: het seizoen en het licht veranderen mee.'},
     {holes:glyphs, enter:()=>playOn(true), leave:()=>playOn(false), text:'Speel en pauzeer: de simulatie laat alles vanzelf wisselen.' + (q('#back') ? ' De pijl naar links brengt je terug naar de vorige configuratie.' : '')},
     mob() ? null : {holes:()=>boxes('#presets button, #pAdd, #bLink', '999px'), text:'Presets: tik een nummer om een bewaarde opstelling terug te halen. Met + bewaar je de huidige. De schakel kopieert een link met al je presets.'},
     {holes:()=>boxes('#lgcut', '50%'), text:'De uitsparing op de rechterrand legt elke functie nog eens uit, en bevat de tekst die het project kadert.'},
   ].filter(Boolean);
-  const LAST = () => ({holes:()=>{ const v = q('#view'); return v ? [{...box(v), radius:'0'}] : []; }, center:true, text: tapDesc() ? 'Interactie. Zoomen: knijp. Draaien: sleep op de achtergrond. Een vorm verplaats je door hem eerst te tikken en dan te slepen; tik hem dichtbij nog eens om hem te draaien.'
+  const LAST = () => ({holes:()=>{ const v = q('#view'); if(!v) return []; const b = v.getBoundingClientRect(); return [{left:b.left + b.width*0.12, top:b.top + b.height*0.12, width:b.width*0.76, height:b.height*0.76, radius:'40px', soft:true}]; }, center:true, text: tapDesc() ? 'Interactie. Zoomen: knijp. Draaien: sleep op de achtergrond. Een vorm verplaats je door hem eerst te tikken en dan te slepen; tik hem dichtbij nog eens om hem te draaien.'
                                             : 'Interactie. Zoomen: scrollen. Draaien: slepen op de achtergrond. Een vorm verplaats je door hem te slepen; dubbelklik de grond voor een overzicht.'});
   let steps = [], i = -1, cur = null, T = 0;
   window.tbIntroRunning = false;
-  function place(st, ms){
+  function place(st, live){
     const W = innerWidth, H = innerHeight, bw = B.offsetWidth, bh = B.offsetHeight, hs = st.holes ? st.holes().filter(h => h && h.width > 0) : [];
     const bl = Math.max(12, (W - bw)/2), bt = Math.max(12, (H - bh)/2 - H*0.04);
     B.style.left = bl + 'px'; B.style.top = bt + 'px';
-    dimCol = (typeof isDark === 'function' && isDark()) ? '255,255,255' : '0,0,0';
-    R.classList.add('on'); glideTo(hs, ms || 900);
+    dimCol = (typeof isDark === 'function' && isDark()) ? '255,255,255' : '0,0,0'; sizeR();
+    R.classList.add('on'); setHoles(hs, live);
     const nt = B.querySelector('.nt'); nt.className = 'nt'; nt.style.left = nt.style.top = '';
     if(!hs.length || st.center) return;
     const l = Math.min(...hs.map(h => h.left)), t = Math.min(...hs.map(h => h.top)), r2 = Math.max(...hs.map(h => h.left + h.width)), b2 = Math.max(...hs.map(h => h.top + h.height));
@@ -3312,15 +3315,14 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
     T = setTimeout(()=>{
       if(cur.enter) try{ cur.enter(); }catch(_){ }
       T = setTimeout(()=>{ B.querySelector('p').textContent = cur.text; B.querySelector('.k').textContent = (i + 1) + '/' + steps.length; B.querySelector('.n').textContent = i === steps.length - 1 ? 'klaar' : 'volgende';
-        B.classList.add('on'); place(cur, 1100); }, 420);
+        B.classList.add('on'); place(cur); }, 420);
     }, 200);
   }
-  setInterval(()=>{ if(window.tbIntroRunning && cur && cur.track && B.classList.contains('on')) place(cur, 700); }, 750);   // a subject that moves by itself keeps its light
-  function end(){ token++; window.tbIntroRunning = false; clearTimeout(T); if(cur && cur.leave) try{ cur.leave(); }catch(_){ } cur = null; B.classList.remove('on'); R.classList.remove('on'); holes = []; if(tween) cancelAnimationFrame(tween); tween = null; }
+  function end(){ token++; window.tbIntroRunning = false; clearTimeout(T); if(cur && cur.leave) try{ cur.leave(); }catch(_){ } cur = null; B.classList.remove('on'); R.classList.remove('on'); swapTok++; haveHoles = false; HG.style.opacity = '0'; }
   B.querySelector('.n').addEventListener('click', ()=> show(i + 1)); B.querySelector('.s').addEventListener('click', end);
-  addEventListener('resize', ()=>{ if(window.tbIntroRunning && cur && B.classList.contains('on')) place(cur, 1); });
+  addEventListener('resize', ()=>{ if(window.tbIntroRunning && cur && B.classList.contains('on')) place(cur, true); });
   addEventListener('keydown', e=>{ if(window.tbIntroRunning && e.key === 'Escape') end(); });
-  window.tbIntro = function(){ if(window.tbIntroRunning) return; window.tbIntroRunning = true; holes = [];
+  window.tbIntro = function(){ if(window.tbIntroRunning) return; window.tbIntroRunning = true; haveHoles = false; HG.textContent = '';
     steps = STEPS().concat((window.tbIntroExtra || []).map(s => typeof s === 'function' ? s() : s), [LAST()]); show(0); };
   const again = document.createElement('button'); again.type = 'button'; again.className = 'link'; again.id = 'introAgain'; again.textContent = 'uitleg opnieuw tonen';
   again.addEventListener('click', ()=>{ setLegend(false); setTimeout(()=>window.tbIntro(), 500); });
@@ -3656,7 +3658,8 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
   // the last-but-one step of the app's own intro: the pages on the left, three tabs pulled out to different widths (20 % at most)
   (window.tbIntroExtra = window.tbIntroExtra || []).push(()=>({
     track: true,
-    holes: ()=>cards.slice(0, 3).map(c=>{ const r = c.tab.getBoundingClientRect(); return {left: r.left, top: r.top, width: r.width, height: r.height, radius: '0 6px 6px 0'}; }),
+    holes: ()=>{ const k = cards.slice(0, 3), r = Math.max(...k.map(c=>Math.max(c.tab.getBoundingClientRect().right, c.paper.getBoundingClientRect().right))), t = Math.min(...k.map(c=>c.tab.getBoundingClientRect().top)), under = parseFloat(k[0].paper.style.getPropertyValue('--under')) || 0;   // the pages and their tabs, together
+      return [{left: 0, top: 0, width: r, height: Math.max(t + 40, innerHeight - under), radius: '0 8px 8px 0'}]; },
     text: 'Links liggen de bladen met de tekst van het voorstel, elk achter een eigen tab. Trek een tab open om te lezen; verwijzingen in de tekst tonen het voorbeeld in de simulatie.',
     enter: ()=>{ [0.2, 0.13, 0.07].forEach((f, k)=>{ const c = cards[k]; if(c) setTimeout(()=>animTo(c, Math.min(L.pw, Math.round(innerWidth * f))), k * 900); }); },
     leave: ()=>{ cards.slice(0, 3).forEach(c=>{ if(!c.out) animTo(c, L.bd); }); }}));
