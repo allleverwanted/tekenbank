@@ -3552,8 +3552,8 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
     requestAnimationFrame(glide);
   })();
   function restack(){
-    // the real stacking: the later page lies over the earlier one (the abstract at the bottom); every tab stays reachable above the pages
-    cards.forEach(c=>{ c.paper.style.zIndex = 1 + c.i; c.tab.style.zIndex = 20 + c.i; });
+    // the real stacking: a later page lies over the earlier ones, tabs included (the abstract at the bottom); what is covered is not seen
+    cards.forEach(c=>{ c.paper.style.zIndex = 2*c.i + 1; c.tab.style.zIndex = 2*c.i + 2; });
   }
   function animTo(c, x, done){
     c.paper.classList.add('bl-anim'); c.tab.classList.add('bl-anim'); setEdge(c, x);
