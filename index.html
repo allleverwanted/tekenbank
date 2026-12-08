@@ -121,6 +121,7 @@
   #presets button,#pAdd{min-width:26px;height:26px;padding:0 6px;border:1px solid var(--ink);border-radius:999px;font-variant-numeric:tabular-nums;touch-action:none;background:var(--paper);transition:background .18s ease-out}
   #presets button:hover,#pAdd:hover{background:var(--hover)}
   #presets button.on{background:var(--ink);color:var(--paper)}
+  @media (pointer:coarse){ #presetsWrap{gap:10px;padding:6px 8px} #presets{gap:10px} #presets button,#pAdd{min-width:40px;height:40px;padding:0 10px;font-size:16px} }   /* a finger needs bigger, further apart presets */
   #presets button.drag{position:relative;z-index:3;transition:none;cursor:grabbing;box-shadow:0 2px 8px rgba(0,0,0,.18)}   /* a preset picked up to move */
   #pAdd{border-style:dashed}
   #bLink{width:30px;height:30px;flex:none;display:flex;align-items:center;justify-content:center;border:1px solid var(--ink);border-radius:999px;background:var(--glass);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);transition:background .18s ease-out}
