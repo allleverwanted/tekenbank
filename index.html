@@ -3143,7 +3143,7 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
 (function(){
   const DIM = 0.25;   // how far everything but the subject fades: black over a day scene, white over a dark one
   const css = document.createElement('style'); css.textContent = `
-  #introRing{position:fixed;z-index:89;pointer-events:none;border-radius:10px;opacity:0;transition:opacity .35s,left .35s,top .35s,width .35s,height .35s}
+  #introRing{position:fixed;left:0;top:0;z-index:89;pointer-events:none;opacity:0;transition:opacity .5s}
   #introRing.on{opacity:1}
   #intro{position:fixed;z-index:90;box-sizing:border-box;width:min(300px,calc(100vw - 24px));padding:10px 14px 8px;background:#fff;color:#000;border:1px solid #000;font:14px/1.4 var(--font,system-ui);opacity:0;transition:opacity .25s,left .3s,top .3s}
   #intro.on{opacity:1}
@@ -3155,54 +3155,70 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
   #intro .nt{position:absolute;width:10px;height:10px;background:#fff;border:solid #000;border-width:0;transform:rotate(45deg);display:none}
   #intro .nt.b{display:block;bottom:-6px;border-width:0 1px 1px 0} #intro .nt.t{display:block;top:-6px;border-width:1px 0 0 1px}
   #intro .nt.r{display:block;right:-6px;border-width:1px 1px 0 0} #intro .nt.l{display:block;left:-6px;border-width:0 0 1px 1px}
-  html .card.ihl{translate:0 -4px;transition:translate .25s ease-out} html .card.ihl .gt{background:var(--g);color:#fff}
+  html .card.ihl{translate:0 -4px;transition:translate .35s ease-out} html .card.ihl .gt{background:var(--g);color:#fff;transition:background .4s,color .4s}
   html .ihlr,html body .ihlr{color:var(--red)!important;opacity:1!important}`;
   document.head.appendChild(css);
   const B = document.createElement('div'); B.id = 'intro'; B.setAttribute('role', 'dialog'); B.setAttribute('aria-live', 'polite');
   B.innerHTML = '<p></p><div class="ib"><button type="button" class="s">overslaan</button><span class="k"></span><button type="button" class="n">volgende</button></div><i class="nt"></i>';
-  const R = document.createElement('div'); R.id = 'introRing'; document.body.append(R, B);
+  // the dimming layer: one drawing with a hole exactly the shape of each subject; the holes glide from one subject to the next
+  const NS = 'http://www.w3.org/2000/svg', R = document.createElementNS(NS, 'svg'), RP = document.createElementNS(NS, 'path'); R.id = 'introRing'; RP.setAttribute('fill-rule', 'evenodd'); R.appendChild(RP);
+  document.body.append(R, B);
   const q = sel => document.querySelector(sel), vis = el => el && el.offsetParent !== null && el.getBoundingClientRect().width > 0;
   const mob = () => document.documentElement.classList.contains('m');
   const tapDesc = () => matchMedia('(pointer:coarse)').matches;
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  let token = 0, spot = null;   // spot: where the light rests when it is not on the step's own element
-  const lightTabs = async () => { const my = token, cards = [...document.querySelectorAll('#tabbar .card')].filter(c => !c.querySelector('.gt[aria-pressed="true"]')).slice(0, 3);
-    await wait(500);
-    for(const c of cards){ if(my !== token) break; c.classList.add('ihl'); const g = c.querySelector('.gt'); await wait(80); const r = g.getBoundingClientRect(); spot = {left:r.left, top:r.top, width:r.width, height:r.height, radius:'6px 6px 0 0'}; if(cur) place(cur); await wait(950); c.classList.remove('ihl'); }
-    if(my === token){ spot = null; if(cur) place(cur); } };
+  const rad = (h, v) => { const m = String(v || '0').match(/[\d.]+(px|%)?/); if(!m) return 0; const n = parseFloat(m[0]); return m[1] === '%' ? Math.min(h.width, h.height)*n/100 : Math.min(n, Math.min(h.width, h.height)/2); };
+  const rr = h => { const x = h.l, y = h.t, w = h.w, hh = h.h, r = Math.max(0, Math.min(h.r, w/2, hh/2));
+    return `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + hh - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + hh}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + hh - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`; };
+  let holes = [], tween = null, dimCol = '0,0,0';
+  const sizeR = () => { R.setAttribute('width', innerWidth); R.setAttribute('height', innerHeight); };
+  function paint(){ const W = innerWidth, H = innerHeight; RP.setAttribute('d', `M0 0H${W}V${H}H0Z` + holes.map(rr).join('')); RP.setAttribute('fill', `rgba(${dimCol},${DIM})`); }
+  function glideTo(list, ms = 900){
+    sizeR(); const to = list.map(h => ({l:h.left, t:h.top, w:h.width, h:h.height, r:rad(h, h.radius)}));
+    let from = holes.map(h => ({...h}));
+    const mid = a => a.length ? {x:a.reduce((s, h) => s + h.l + h.w/2, 0)/a.length, y:a.reduce((s, h) => s + h.t + h.h/2, 0)/a.length} : {x:innerWidth/2, y:innerHeight/2};
+    const dot = (p) => ({l:p.x, t:p.y, w:0, h:0, r:0});
+    const fm = mid(from.length ? from : to), tm = mid(to);
+    while(from.length < to.length) from.push(from.length ? {...from[from.length - 1]} : dot(tm));
+    const out = [...to]; while(out.length < from.length) out.push(dot(out.length ? {x:out[out.length - 1].l + out[out.length - 1].w/2, y:out[out.length - 1].t + out[out.length - 1].h/2} : fm));
+    if(tween) cancelAnimationFrame(tween); const t0 = performance.now();
+    (function step(now){ const k = Math.min(1, (now - t0)/ms), e = k < .5 ? 2*k*k : 1 - Math.pow(-2*k + 2, 2)/2;
+      holes = from.map((a, i) => { const b = out[i]; return {l:a.l + (b.l - a.l)*e, t:a.t + (b.t - a.t)*e, w:a.w + (b.w - a.w)*e, h:a.h + (b.h - a.h)*e, r:a.r + (b.r - a.r)*e}; }); paint();
+      if(k < 1) tween = requestAnimationFrame(step); else { tween = null; holes = to; paint(); } })(t0);
+  }
+  let token = 0, spot = null;   // spot: the subject while a step moves its light by itself (the tabs)
+  const box = el => { const b = el.getBoundingClientRect(); return {left:b.left, top:b.top, width:b.width, height:b.height, radius:getComputedStyle(el).borderRadius}; };
+  const boxes = (sel, radius) => [...document.querySelectorAll(sel)].filter(vis).map(e => ({...box(e), ...(radius ? {radius} : {})}));
+  const lightTabs = async () => { const my = token, cards = [...document.querySelectorAll('#tabbar .card')].filter(c => !c.querySelector('.gt[aria-pressed="true"]')).slice(0, 2);   // red, then blue
+    await wait(700);
+    for(const c of cards){ if(my !== token) break; c.classList.add('ihl'); const g = c.querySelector('.gt'); await wait(250); const b = box(g); spot = [{...b, radius:'6px'}]; if(cur) place(cur, 1100); await wait(2300); c.classList.remove('ihl'); await wait(250); }
+    if(my === token){ spot = null; } };
+  const wiggle = async () => { const my = token, was = state.month; await wait(500); for(const m of [2, 5, 8, 11, 0]){ if(my !== token) break; state.month = m; applySeason(); await wait(1300); } state.month = was; applySeason(); };
   const playOn = on => [q('#play'), q('#back')].forEach(b => b && b.classList.toggle('ihlr', on));
-  const unionRect = els => { const rs = els.filter(Boolean).map(e => e.getBoundingClientRect()).filter(r => r.width > 0); if(!rs.length) return null; const l = Math.min(...rs.map(r => r.left)), t = Math.min(...rs.map(r => r.top)), r2 = Math.max(...rs.map(r => r.right)), b2 = Math.max(...rs.map(r => r.bottom)); return {left:l, top:t, width:r2 - l, height:b2 - t, radius:'999px'}; };
-  const wiggle = async () => { const my = token, was = state.month; for(const m of [2, 5, 8, 11, 0]){ if(my !== token) break; state.month = m; applySeason(); await wait(520); } state.month = was; applySeason(); };
+  const glyphs = () => [q('#back'), q('#play')].filter(vis).map(b => { const s = b.querySelector('svg'); return {...box(s || b), radius:'4px'}; });
   const STEPS = () => [
     {center:true, text:'Een korte rondleiding door de functies van deze pagina.'},
-    {el:'#tabbar .titles', enter:lightTabs, leave:()=>{ spot = null; document.querySelectorAll('#tabbar .card.ihl').forEach(c=>c.classList.remove('ihl')); },
+    {holes:()=>spot || boxes('#tabbar .card .gt', '6px').slice(0, 2), enter:lightTabs, leave:()=>{ spot = null; document.querySelectorAll('#tabbar .card.ihl').forEach(c=>c.classList.remove('ihl')); },
       text:'Instellingen: de knoppen onderaan. Elke groep heeft zijn eigen parameters, sliders en keuzes. Experimenteer er vrij mee: dit is de kern van de pagina.'},
-    {el:'#months', enter:wiggle, text:'Onder de instellingen vind je de maanden: het seizoen en het licht veranderen mee.'},
-    {rect:()=>unionRect([q('#play'), q('#back')]), enter:()=>playOn(true), leave:()=>playOn(false), text:'Speel en pauzeer: de simulatie laat alles vanzelf wisselen.' + (q('#back') ? ' De pijl naar links brengt je terug naar de vorige configuratie.' : '')},
-    mob() ? null : {el:'#presetsWrap', text:'Presets: tik een nummer om een bewaarde opstelling terug te halen. Met + bewaar je de huidige. De schakel kopieert een link met al je presets.'},
-    {el:'#lgrip', text:'De uitsparing op de rechterrand legt elke functie nog eens uit, en bevat de tekst die het project kadert.'},
+    {holes:()=>boxes('#months .mo', '999px'), enter:wiggle, text:'Onder de instellingen vind je de maanden: het seizoen en het licht veranderen mee.'},
+    {holes:glyphs, enter:()=>playOn(true), leave:()=>playOn(false), text:'Speel en pauzeer: de simulatie laat alles vanzelf wisselen.' + (q('#back') ? ' De pijl naar links brengt je terug naar de vorige configuratie.' : '')},
+    mob() ? null : {holes:()=>boxes('#presets button, #pAdd, #bLink', '999px'), text:'Presets: tik een nummer om een bewaarde opstelling terug te halen. Met + bewaar je de huidige. De schakel kopieert een link met al je presets.'},
+    {holes:()=>boxes('#lgcut', '50%'), text:'De uitsparing op de rechterrand legt elke functie nog eens uit, en bevat de tekst die het project kadert.'},
   ].filter(Boolean);
-  const LAST = () => ({center:true, full:true, text: tapDesc() ? 'Interactie. Zoomen: knijp. Draaien: sleep op de achtergrond. Een vorm verplaats je door hem eerst te tikken en dan te slepen; tik hem dichtbij nog eens om hem te draaien.'
+  const LAST = () => ({holes:()=>{ const v = q('#view'); return v ? [{...box(v), radius:'0'}] : []; }, center:true, text: tapDesc() ? 'Interactie. Zoomen: knijp. Draaien: sleep op de achtergrond. Een vorm verplaats je door hem eerst te tikken en dan te slepen; tik hem dichtbij nog eens om hem te draaien.'
                                             : 'Interactie. Zoomen: scrollen. Draaien: slepen op de achtergrond. Een vorm verplaats je door hem te slepen; dubbelklik de grond voor een overzicht.'});
   let steps = [], i = -1, cur = null, T = 0;
   window.tbIntroRunning = false;
-  function target(st){
-    if(st.full) return {left:0, top:0, width:innerWidth, height:innerHeight, radius:'0', full:true};   // the whole picture lit
-    if(st.center) return null;
-    if(spot) return spot;
-    if(st.rect){ const r = st.rect(); return r && r.width > 0 ? r : null; }
-    const el = q(st.el); if(!vis(el)) return null; const b = el.getBoundingClientRect(); return {left:b.left, top:b.top, width:b.width, height:b.height, radius:getComputedStyle(el).borderRadius || '0'};
-  }
-  function place(st){
-    const W = innerWidth, H = innerHeight, bw = B.offsetWidth, bh = B.offsetHeight, r = target(st);
+  function place(st, ms){
+    const W = innerWidth, H = innerHeight, bw = B.offsetWidth, bh = B.offsetHeight, hs = st.holes ? st.holes().filter(h => h && h.width > 0) : [];
     const bl = Math.max(12, (W - bw)/2), bt = Math.max(12, (H - bh)/2 - H*0.04);
     B.style.left = bl + 'px'; B.style.top = bt + 'px';
-    const dark = document.body.classList.contains('dk') || (typeof isDark === 'function' && isDark()), col = dark ? '255,255,255' : '0,0,0';
+    dimCol = (typeof isDark === 'function' && isDark()) ? '255,255,255' : '0,0,0';
+    R.classList.add('on'); glideTo(hs, ms || 900);
     const nt = B.querySelector('.nt'); nt.className = 'nt'; nt.style.left = nt.style.top = '';
-    if(!r){ Object.assign(R.style, {left:(W/2) + 'px', top:(H/2) + 'px', width:'0px', height:'0px', boxShadow:'0 0 0 200vmax rgba(' + col + ',' + DIM + ')'}); R.classList.add('on'); return; }
-    Object.assign(R.style, {borderRadius:r.radius || '0', left:r.left + 'px', top:r.top + 'px', width:r.width + 'px', height:r.height + 'px', boxShadow:'0 0 0 200vmax rgba(' + col + ',' + DIM + ')'}); R.classList.add('on');
-    if(r.full) return;
-    const tx = r.left + r.width/2, ty = r.top + r.height/2, cx = bl + bw/2, cy = bt + bh/2, dx = (tx - cx)/(bw/2), dy = (ty - cy)/(bh/2);
+    if(!hs.length || st.center) return;
+    const l = Math.min(...hs.map(h => h.left)), t = Math.min(...hs.map(h => h.top)), r2 = Math.max(...hs.map(h => h.left + h.width)), b2 = Math.max(...hs.map(h => h.top + h.height));
+    const tx = (l + r2)/2, ty = (t + b2)/2, cx = bl + bw/2, cy = bt + bh/2, dx = (tx - cx)/(bw/2), dy = (ty - cy)/(bh/2);
     if(Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 1){ nt.classList.add(dx > 0 ? 'r' : 'l'); nt.style.top = Math.max(12, Math.min(bh - 22, ty - bt - 5)) + 'px'; }
     else { nt.classList.add(dy > 0 ? 'b' : 't'); nt.style.left = Math.max(14, Math.min(bw - 24, tx - bl - 5)) + 'px'; }
   }
@@ -3213,14 +3229,15 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
     T = setTimeout(()=>{
       if(cur.enter) try{ cur.enter(); }catch(_){ }
       T = setTimeout(()=>{ B.querySelector('p').textContent = cur.text; B.querySelector('.k').textContent = (i + 1) + '/' + steps.length; B.querySelector('.n').textContent = i === steps.length - 1 ? 'klaar' : 'volgende';
-        B.classList.add('on'); place(cur); requestAnimationFrame(()=>place(cur)); }, 420);
+        B.classList.add('on'); place(cur, 1100); }, 420);
     }, 200);
   }
-  function end(){ token++; window.tbIntroRunning = false; clearTimeout(T); if(cur && cur.leave) try{ cur.leave(); }catch(_){ } cur = null; B.classList.remove('on'); R.classList.remove('on'); }
+  setInterval(()=>{ if(window.tbIntroRunning && cur && cur.track && B.classList.contains('on')) place(cur, 700); }, 750);   // a subject that moves by itself keeps its light
+  function end(){ token++; window.tbIntroRunning = false; clearTimeout(T); if(cur && cur.leave) try{ cur.leave(); }catch(_){ } cur = null; B.classList.remove('on'); R.classList.remove('on'); holes = []; if(tween) cancelAnimationFrame(tween); tween = null; }
   B.querySelector('.n').addEventListener('click', ()=> show(i + 1)); B.querySelector('.s').addEventListener('click', end);
-  addEventListener('resize', ()=>{ if(window.tbIntroRunning && cur && B.classList.contains('on')) place(cur); });
+  addEventListener('resize', ()=>{ if(window.tbIntroRunning && cur && B.classList.contains('on')) place(cur, 1); });
   addEventListener('keydown', e=>{ if(window.tbIntroRunning && e.key === 'Escape') end(); });
-  window.tbIntro = function(){ if(window.tbIntroRunning) return; window.tbIntroRunning = true;
+  window.tbIntro = function(){ if(window.tbIntroRunning) return; window.tbIntroRunning = true; holes = [];
     steps = STEPS().concat((window.tbIntroExtra || []).map(s => typeof s === 'function' ? s() : s), [LAST()]); show(0); };
   const again = document.createElement('button'); again.type = 'button'; again.className = 'link'; again.id = 'introAgain'; again.textContent = 'uitleg opnieuw tonen';
   again.addEventListener('click', ()=>{ setLegend(false); setTimeout(()=>window.tbIntro(), 500); });
