@@ -3218,7 +3218,9 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
     for(const c of cards){ if(my !== token) break; c.classList.add('ihl'); await wait(300); spot = [cardBox(c)]; if(cur) place(cur); await wait(2200); c.classList.remove('ihl'); await wait(300); }
     if(my === token){ spot = null; } };
   const fing = dx => { const bar = q('#months'); if(!bar) return []; const r = bar.getBoundingClientRect(), w = Math.min(96, r.width*0.4); return [{left: r.left + r.width/2 + dx - w/2, top: r.top, width: w, height: r.height, radius: '999px', round: true}]; };   // the light: only the month in the middle of the bar, never the whole bar
-  const wiggle = async () => { const my = token, was = state.month, bar = q('#months'), pills = () => [...bar.querySelectorAll('.mo:not(.clone)')];   // the months are an endless carousel: the bar itself is dragged
+  let monthWas = null;
+  const monthBack = () => { spot = null; if(monthWas){ const v = monthWas.v; monthWas = null; state.month = v; applySeason(); try{ centerMonth(true); }catch(_){ } } };
+  const wiggle = async () => { const my = token, was = state.month, _w = (monthWas = {v: state.month}), bar = q('#months'), pills = () => [...bar.querySelectorAll('.mo:not(.clone)')];   // the months are an endless carousel: the bar itself is dragged
     const setM = m => { if(state.month !== m){ state.month = m; applySeason(); } };
     const centerOn = el => el.offsetLeft + el.offsetWidth/2 - bar.clientWidth/2;
     try{
@@ -3237,14 +3239,14 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
       if(my !== token) return; setM(4); await wait(900);
       const c = bar.getBoundingClientRect().left + bar.clientWidth/2, jul = [...bar.querySelectorAll('.mo[data-m="6"]')].sort((x, y) => Math.abs(x.getBoundingClientRect().left - c) - Math.abs(y.getBoundingClientRect().left - c))[0];
       if(jul){ spot = [box(jul)]; if(cur) place(cur); await wait(600); if(my === token){ jul.click(); } await wait(2200); }   // and a tap on July
-    } finally{ bar.style.scrollSnapType = ''; spot = null; state.month = was; applySeason(); try{ centerMonth(true); }catch(_){ } } };
+    } finally{ bar.style.scrollSnapType = ''; } };   // July stays chosen, with the light on it, until the step is left; only then the month goes back
   const playOn = on => [q('#play'), q('#back')].forEach(b => b && (b.classList.toggle('ihlr', on), b.classList.toggle('ipulse', on)));
   const glyphs = () => [q('#back'), q('#play')].filter(Boolean).flatMap(b => [...b.querySelectorAll('svg')].filter(s => s.getBoundingClientRect().width > 0).map(s => ({...box(s), glyph:s, round:true})));
   const STEPS = () => [
     {center:true, text:'Een korte rondleiding door de functies van deze pagina.'},
     {pad:14, blur:10, holes:()=>spot || cardsLit().slice(0, 1).map(cardBox), enter:lightTabs, leave:()=>{ spot = null; document.querySelectorAll('#tabbar .card.ihl').forEach(c=>c.classList.remove('ihl')); },
       text:'Instellingen: de knoppen onderaan. Elke groep heeft zijn eigen parameters, sliders en keuzes. Experimenteer er vrij mee: dit is de kern van de pagina.'},
-    {holes:()=>spot || fing(0), enter:wiggle, text:'Onder de instellingen vind je de maanden: het seizoen en het licht veranderen mee.'},
+    {holes:()=>spot || fing(0), enter:wiggle, leave:monthBack, text:'Onder de instellingen vind je de maanden: het seizoen en het licht veranderen mee.'},
     {pad:22, blur:12, shrink:true, holes:glyphs, enter:()=>setTimeout(()=>{ if(cur && cur.shrink) playOn(true); }, 450), leave:()=>playOn(false), text:'Speel en pauzeer: de simulatie laat alles vanzelf wisselen.' + (q('#back') ? ' De pijl naar links brengt je terug naar de vorige configuratie.' : '')},
     mob() ? null : {holes:()=>boxes('#presets button, #pAdd, #bLink', '999px'), text:'Presets: tik een nummer om een bewaarde opstelling terug te halen. Met + bewaar je de huidige. De schakel kopieert een link met al je presets.'},
     {holes:()=>boxes('#lgcut', '50%'), text:'De uitsparing op de rechterrand legt elke functie nog eens uit, en bevat de tekst die het project kadert.'},
