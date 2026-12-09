@@ -3182,20 +3182,26 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
     [R.querySelector('.mw'), R.querySelector('.dim')].forEach(r => { r.setAttribute('width', W); r.setAttribute('height', H); }); const dm = R.querySelector('.dim'); dm.style.transition = 'fill .7s ease'; dm.style.fill = `rgba(${dimCol},${dimA()})`; };
   // ONE soft light, like a torch beam: it grows from the first subject, then glides and reshapes as a single piece to the next one
   const BL = R.querySelector('feGaussianBlur'), FL = R.querySelector('#introBlur'), beam = document.createElementNS(NS, 'rect'); beam.setAttribute('filter', 'url(#introBlur)'); HG.appendChild(beam);
-  let bm = null, bmRaf = 0, lastKey = '';
+  let bm = null, bmRaf = 0, lastKey = '', tw = null;   // tw: the running tween (its target can change while it runs)
   const paintBeam = () => { beam.setAttribute('x', bm.x - bm.w/2); beam.setAttribute('y', bm.y - bm.h/2); beam.setAttribute('width', Math.max(0, bm.w)); beam.setAttribute('height', Math.max(0, bm.h)); beam.setAttribute('rx', Math.max(0, Math.min(bm.r, bm.w/2, bm.h/2))); BL.setAttribute('stdDeviation', Math.max(0.1, bm.b).toFixed(1)); };
   function setHoles(list, live, o = {}){
     sizeR(); FL.setAttribute('x', 0); FL.setAttribute('y', 0); FL.setAttribute('width', innerWidth); FL.setAttribute('height', innerHeight); FL.setAttribute('filterUnits', 'userSpaceOnUse');
-    if(bmRaf) cancelAnimationFrame(bmRaf); bmRaf = 0;
+    const calc = list => { const l = Math.min(...list.map(h => h.left)), t = Math.min(...list.map(h => h.top)), r2 = Math.max(...list.map(h => h.left + h.width)), b2 = Math.max(...list.map(h => h.top + h.height)), soft = list.some(h => h.soft);
+      const pad = soft ? 0 : (o.pad ?? 6), w = r2 - l + 2*pad, h = b2 - t + 2*pad; return {x:(l + r2)/2, y:(t + b2)/2, w, h, r: (Math.min(w, h) < 140 || list.some(h => h.round)) ? Math.min(w, h)/2 : 38, b: soft ? 64 : (o.blur ?? 9)}; };
+    const live2 = list => o.track && o.holes ? (()=>{ try{ const l2 = o.holes().filter(h => h && h.width > 0); return l2.length ? calc(l2) : null; }catch(_){ return null; } })() : null;   // a moving subject: the tween aims at where it is now, frame by frame
+    if(o.follow && bmRaf && tw && !tw.live) return;   // following waits until the light has landed (the tween itself already tracks a moving subject)
+    if(live === true && bmRaf && tw && !tw.live && list.length){ tw.to = calc(list); return; }   // the light is still on its way: it only gets a new aim, it does not start over (nor stay dimmed)
+    if(bmRaf){ cancelAnimationFrame(bmRaf); bmRaf = 0; if(tw && tw.dip){ HG.style.transition = 'none'; HG.style.opacity = '1'; } }
+    tw = null;
     if(!list.length){ HG.style.opacity = '0'; bm = null; return; }
-    const l = Math.min(...list.map(h => h.left)), t = Math.min(...list.map(h => h.top)), r2 = Math.max(...list.map(h => h.left + h.width)), b2 = Math.max(...list.map(h => h.top + h.height)), soft = list.some(h => h.soft);
-    const pad = soft ? 0 : (o.pad ?? 6), w = r2 - l + 2*pad, h = b2 - t + 2*pad, to = {x:(l + r2)/2, y:(t + b2)/2, w, h, r: (Math.min(w, h) < 140 || list.some(h => h.round)) ? Math.min(w, h)/2 : 38, b: soft ? 64 : (o.blur ?? 9)};
+    const soft = list.some(h => h.soft), to = calc(list);
     if(!bm){ bm = {x:to.x, y:to.y, w:0, h:0, r:0, b:2}; HG.style.transition = 'none'; HG.style.opacity = '1'; paintBeam(); HG.getBoundingClientRect(); HG.style.transition = 'opacity .6s ease'; }   // the light starts as a point on the subject
     if(o.follow){ const key = [to.x, to.y, to.w, to.h, to.b].map(v => Math.round(v)).join(); if(key === lastKey) return; lastKey = key; bm = to; paintBeam(); return; }   // repaint the heavy blur only when the light has really moved   // the subject moves by itself: the light is simply where it is
     const from = {...bm}, ms = live ? 260 : (o.shrink ? 1100 : o.vgrow ? 1400 : 600), t0 = performance.now();
-    const dip = !soft && !live;   // in flight the light thins out a little; the wide end light does not
+    const dip = !soft && !live && !o.vgrow;   // in flight the light thins out a little; the wide end light and the pages' light do not
     if(dip) HG.style.transition = 'none';
-    (function step(now){ const k = Math.min(1, (now - t0)/ms), e = 1 - Math.pow(1 - k, 4), es = 1 - Math.pow(1 - k, 7);   // fast away, a long soft landing; the size settles first, so the light travels as one compact piece on the straight line
+    tw = {to, live: !!live, dip};
+    (function step(now){ const k = Math.min(1, (now - t0)/ms), e = 1 - Math.pow(1 - k, 4), es = 1 - Math.pow(1 - k, 7), to = (k > 0.3 && live2()) || tw.to;   // fast away, a long soft landing; the size settles first, so the light travels as one compact piece on the straight line
       bm = {};
       if(o.shrink && !live){ const ks = 1 - Math.pow(1 - Math.min(1, k/0.32), 3), kp = 1 - Math.pow(1 - Math.max(0, (k - 0.28)/0.72), 3);   // first the light grows small, then the small light travels
         for(const key of ['x', 'y']) bm[key] = from[key] + (to[key] - from[key])*kp;
@@ -3206,7 +3212,7 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
       else { for(const key of ['x', 'y']) bm[key] = from[key] + (to[key] - from[key])*e;
         for(const key of ['w', 'h', 'r', 'b']) bm[key] = from[key] + (to[key] - from[key])*es; }
       if(dip) HG.style.opacity = (1 - 0.6*Math.sin(Math.PI*k)).toFixed(3);
-      paintBeam(); if(k < 1) bmRaf = requestAnimationFrame(step); else { bmRaf = 0; if(dip){ HG.style.opacity = '1'; HG.getBoundingClientRect(); HG.style.transition = 'opacity .6s ease'; } } })(t0);
+      paintBeam(); if(k < 1) bmRaf = requestAnimationFrame(step); else { bmRaf = 0; tw = null; if(dip){ HG.style.opacity = '1'; HG.getBoundingClientRect(); HG.style.transition = 'opacity .6s ease'; } } })(t0);
   }
   let token = 0, spot = null;   // spot: the subject while a step moves its light by itself (the tabs)
   const box = el => { const b = el.getBoundingClientRect(); return {left:b.left, top:b.top, width:b.width, height:b.height, radius:getComputedStyle(el).borderRadius}; };
