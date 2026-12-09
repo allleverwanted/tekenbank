@@ -1519,7 +1519,7 @@ function layout(instant, reframe=false){
   if(reframe && state.follow) frame(instant, false);
 }
 function tick(dt){
-  if(envT < 1){ if(panoActive()) envT = 1; else { envT = Math.min(1, envT + dt/((envVia ? 5 : 3.2)*(state.autoEnv ? 1.8 : 1))); const te = ease(envT); if(envVia){ if(te < 0.5) lerpVals(envNow, envFrom, envVia, te*2); else lerpVals(envNow, envVia, envTo, te*2 - 1); } else lerpVals(envNow, envFrom, envTo, te); applyEnv(envNow); } }
+  if(envT < 1){ if(panoActive()) envT = 1; else { envT = Math.min(1, envT + dt/((envVia ? 5 : 3.2)*(state.autoEnv ? 1.8 : 1))); const te = ease(envT); if(envVia){ if(te < 0.5) lerpVals(envNow, envFrom, envVia, te*2); else lerpVals(envNow, envVia, envTo, te*2 - 1); } else lerpVals(envNow, envFrom, envTo, te); applyEnv(envNow); if(envT >= 1 && sketchPending) applyStyle(); } }
   if(camAnim.t<1){ camAnim.t = Math.min(1, camAnim.t + dt/1.8); const e = ease(camAnim.t); camera.position.lerpVectors(camAnim.fromPos, camAnim.toPos, e); controls.target.lerpVectors(camAnim.fromTgt, camAnim.toTgt, e); }
   if(animT<1){
     animT = Math.min(1, animT + dt/2.0); const e = ease(animT); if(animT>=1) supportGroup.visible = true;
@@ -1638,6 +1638,7 @@ function applyEnv(v){
 const setOutline = (mat, on, th, col) => { mat.userData.outlineParameters = on ? {thickness:th, color:col, alpha:1, visible:true} : {visible:false}; };
 function setOpts(id, key, val){ document.querySelectorAll('#'+id+' .opt').forEach(o=>o.classList.toggle('on', o.dataset[key]===val)); }
 
+var sketchPending = false;
 function applyStyle(){
   const drawing = isDrawing(), dark = isDark();
   const lineBW = dark ? [1,1,1] : [0,0,0];
@@ -1650,11 +1651,12 @@ function applyStyle(){
     shadowGround.material = drawing ? sketchShadowMat : shadowPlainMat; shadowGround.visible = drawing && state.shadow; scene.environment = drawing ? null : roomEnv;
   } else { envT = 1; sky.visible = false; shadowGround.material = shadowPlainMat; shadowGround.visible = true; scene.environment = $('panoRefl').checked ? panoTex : roomEnv; }
   envSmooth = false;
-  if(drawing){ ground.material = groundFlat; trunk.material = flatWhite; tree.children.forEach(o=>{ if(o!==trunk) o.material = flatWhite; }); }
+  const sketchIn = drawing && envT < 1 && !panoActive(); sketchPending = sketchIn;   // on the way to the sketch the ground stays and fades to white; the paper takes over when the light has turned
+  if(drawing && !sketchIn){ ground.material = groundFlat; trunk.material = flatWhite; tree.children.forEach(o=>{ if(o!==trunk) o.material = flatWhite; }); }
   else { ground.material = groundStd; trunk.material = trunkMat; tree.children.forEach(o=>{ if(o!==trunk) o.material = canopyMat; }); }
   groundStd.envMapIntensity = dark ? 0.12 : 1; trunkMat.envMapIntensity = canopyMat.envMapIntensity = dark ? 0.2 : 1;   // at night the grass is not lit by the studio reflections
-  ground.visible = state.groundOn && !drawing && !panoActive();
-  horizon.visible = drawing && state.groundOn;
+  ground.visible = state.groundOn && (!drawing || sketchIn) && !panoActive();
+  horizon.visible = drawing && !sketchIn && state.groundOn;
   grid.visible = state.gridOn && !panoActive() && (state.groundOn || drawing); grid.material.opacity = drawing ? 0.5 : dark ? 0.15 : 0.35;   // in the sketch the grid is drawn in light grey on the paper
   if(grid.material.color){ grid.material.vertexColors = !drawing; grid.material.color.setHex(drawing ? 0xbdbdbd : 0xffffff); grid.material.needsUpdate = true; }
   if(state.env === 'studio' && !state.treeOn){ state.treeOn = true; $('tTree').checked = true; }   // the studio always has its linde
@@ -3547,10 +3549,10 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
       // the autos pick up where they were, without the immediate change a click on them gives
       // after the reading the simulation always plays again (all cycles); the first change of forms follows shortly, not at once
       ['autoEnv','autoFam','autoPub','auto'].forEach(k=>{ const el = document.getElementById(k); if(el) el.checked = true; state[k] = true; });
-      try{ autoClock = 6.0; famT = 5.0; syncPlay(); }catch(_){ }   // the forms keep their place: the first new form comes 5 s later (8 s after leaving the text)
+      try{ autoClock = 0; famT = 9.99; pubT = 0; envClock = 0; syncPlay(); }catch(_){ }   // 3 s after the scene the forms go on by themselves: a new form at once, then the usual pace
     }, 3000);
   }
-  function armResume(){ if(holdT) clearTimeout(holdT); holdT = setTimeout(()=>{ holdT = null; exitReading(); }, 10000); }
+  function armResume(){ if(holdT) clearTimeout(holdT); holdT = setTimeout(()=>{ holdT = null; exitReading(); }, 3000); }   // the demo closed: 3 s, then the scene comes back
 
   // ---- exceptions the app itself does not offer, staged for the demo only:
   //      spread: the forms stand further apart (x the usual distance)
