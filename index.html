@@ -1436,7 +1436,9 @@ function layout(instant, reframe=false){
   if(reframe && state.follow) frame(instant, false);
 }
 function tick(dt){
-  if(envT < 1){ if(panoActive()) envT = 1; else { envT = Math.min(1, envT + dt/((envVia ? 5 : 3.2)*(state.autoEnv ? 1.8 : 1))); const te = ease(envT); if(envVia){ if(te < 0.5) lerpVals(envNow, envFrom, envVia, te*2); else lerpVals(envNow, envVia, envTo, te*2 - 1); } else lerpVals(envNow, envFrom, envTo, te); applyEnv(envNow); if(envT >= 1 && sketchPending) applyStyle(); } }
+  if(envT < 1){ if(panoActive()) envT = 1; else { const e0 = envT; envT = Math.min(1, envT + dt/(envWit ? 1.5 : (envVia ? 5 : 3.2)*(state.autoEnv ? 1.8 : 1))); const te = ease(Math.max(0, envT)); if(envVia){ if(te < 0.5) lerpVals(envNow, envFrom, envVia, te*2); else lerpVals(envNow, envVia, envTo, te*2 - 1); } else lerpVals(envNow, envFrom, envTo, te); applyEnv(envNow);
+    if(sketchPending && ((e0 < 0 && envT >= 0) || envT >= 1)){ if(envT >= 1 && isDrawing()) hzIn = 0; applyStyle(); } } }
+  if(horizon.visible){ let o = 1; if(envT < 0) o = Math.max(0, -envT/0.25); else if(hzIn < 1){ hzIn = Math.min(1, hzIn + dt/0.4); o = hzIn; } horizon.material.transparent = o < 1; horizon.material.opacity = o; }   // the sketch's ground line fades in last and out first
   if(camAnim.t<1){ camAnim.t = Math.min(1, camAnim.t + dt/1.8); const e = ease(camAnim.t); camera.position.lerpVectors(camAnim.fromPos, camAnim.toPos, e); controls.target.lerpVectors(camAnim.fromTgt, camAnim.toTgt, e); }
   if(animT<1){
     animT = Math.min(1, animT + dt/2.0); const e = ease(animT); if(animT>=1) supportGroup.visible = true;
@@ -1555,7 +1557,8 @@ function applyEnv(v){
 const setOutline = (mat, on, th, col) => { mat.userData.outlineParameters = on ? {thickness:th, color:col, alpha:1, visible:true} : {visible:false}; };
 function setOpts(id, key, val){ document.querySelectorAll('#'+id+' .opt').forEach(o=>o.classList.toggle('on', o.dataset[key]===val)); }
 
-var sketchPending = false;
+var sketchPending = false, envWit = false, hzIn = 1;
+function greyVals(v){ const o = cloneVals(v); VK_C.forEach(k=>{ const c = o[k], l = c.r*0.299 + c.g*0.587 + c.b*0.114; c.setRGB(l, l, l); }); o.sky = 0; return o; }
 function applyStyle(){
   const drawing = isDrawing(), dark = isDark();
   const lineBW = dark ? [1,1,1] : [0,0,0];
@@ -1563,17 +1566,20 @@ function applyStyle(){
   const thFixed = 0.0024*(camera.isOrthographicCamera ? 0.6 : 1)*(drawing ? 0.6 : 1);     // tree & figures in the sketch
   if(!panoActive()){
     if(state.env !== envKey || envDirty){ const to = envVals(ENVS[state.env]);
-      if(envSmooth && !envDirty && envKey !== null){ envFrom = cloneVals(envNow); envTo = to; envT = 0; const pair = (a, c) => (envKey === a && state.env === c) || (envKey === c && state.env === a); envVia = pair('avond', 'nacht') ? envVals(SCHEMER) : pair('nacht', 'ochtend') ? envVals(DAWN) : null; } else { copyVals(envNow, to); applyEnv(envNow); envT = 1; }
+      if(envSmooth && !envDirty && envKey !== null){ envFrom = cloneVals(envNow); envTo = to; envT = 0; envWit = false; const pair = (a, c) => (envKey === a && state.env === c) || (envKey === c && state.env === a); envVia = pair('avond', 'nacht') ? envVals(SCHEMER) : pair('nacht', 'ochtend') ? envVals(DAWN) : null;
+        if(envKey === 'wit' || state.env === 'wit'){ envWit = true; envVia = greyVals(envKey === 'wit' ? to : envFrom); if(envKey === 'wit') envT = -0.25; }   // to the sketch: colours go grey, then all turns to paper, then the line; back: the line goes, the grey ground and sky part, then the colours
+      } else { copyVals(envNow, to); applyEnv(envNow); envT = 1; }
       envKey = state.env; envDirty = false; }
     shadowGround.material = drawing ? sketchShadowMat : shadowPlainMat; shadowGround.visible = drawing && state.shadow; scene.environment = drawing ? null : roomEnv;
   } else { envT = 1; sky.visible = false; shadowGround.material = shadowPlainMat; shadowGround.visible = true; scene.environment = $('panoRefl').checked ? panoTex : roomEnv; }
   envSmooth = false;
-  const sketchIn = drawing && envT < 1 && !panoActive(); sketchPending = sketchIn;   // on the way to the sketch the ground stays and fades to white; the paper takes over when the light has turned
-  if(drawing && !sketchIn){ ground.material = groundFlat; trunk.material = flatWhite; tree.children.forEach(o=>{ if(o!==trunk) o.material = flatWhite; }); }
+  const sketchIn = drawing && envT < 1 && !panoActive(), sketchOut = !drawing && envT < 0 && !panoActive(); sketchPending = sketchIn || sketchOut;
+  const paper = (drawing && !sketchIn) || sketchOut;   // the paper ground with its line: only once the colours and the grey have gone, and still while the line fades out
+  if(paper){ ground.material = groundFlat; trunk.material = flatWhite; tree.children.forEach(o=>{ if(o!==trunk) o.material = flatWhite; }); }
   else { ground.material = groundStd; trunk.material = trunkMat; tree.children.forEach(o=>{ if(o!==trunk) o.material = canopyMat; }); }
   groundStd.envMapIntensity = dark ? 0.12 : 1; trunkMat.envMapIntensity = canopyMat.envMapIntensity = dark ? 0.2 : 1;   // at night the grass is not lit by the studio reflections
-  ground.visible = state.groundOn && (!drawing || sketchIn) && !panoActive();
-  horizon.visible = drawing && !sketchIn && state.groundOn;
+  ground.visible = state.groundOn && !paper && !panoActive();
+  horizon.visible = paper && state.groundOn;
   grid.visible = state.gridOn && !panoActive() && (state.groundOn || drawing); grid.material.opacity = drawing ? 0.5 : dark ? 0.15 : 0.35;   // in the sketch the grid is drawn in light grey on the paper
   if(grid.material.color){ grid.material.vertexColors = !drawing; grid.material.color.setHex(drawing ? 0xbdbdbd : 0xffffff); grid.material.needsUpdate = true; }
   if(state.env === 'studio' && !state.treeOn){ state.treeOn = true; $('tTree').checked = true; }   // the studio always has its linde
