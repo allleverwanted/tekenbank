@@ -1249,6 +1249,7 @@ function placeTargets(){
     : {sp:0.55+rnd()*1.6, ang:rnd()*Math.PI*2, dist:0.6+rnd()*1.4, curve:(rnd()-0.5)*0.9, off:new THREE.Vector3((rnd()-0.5)*8, 0, (rnd()-0.5)*6), frac:0.4+rnd()*0.6, aniso:0.4+rnd()*1.2, cl:rnd(), gfrac:0.1+rnd()*0.8};
   const rotXZ = (v, a) => new THREE.Vector3(v.x*Math.cos(a) - v.z*Math.sin(a), v.y, v.x*Math.sin(a) + v.z*Math.cos(a));
   const placed = [];
+  const bigG = items.length > 1 ? Math.max(...items.slice(1).map(m=>Math.max(m.size.x, m.size.z))) : big;   // the group's own size: a big form apart does not spread the group
   // two by two grows out of the arrangement before it: the nearest forms pair up where they stood, the pairs move apart a little
   let pairAt = null;
   if(state.arr === 'paar' && state.arrVariant === 0 && n >= 2){
@@ -1277,7 +1278,8 @@ function placeTargets(){
         case 'hoop': { const r = Math.sqrt(rnd())*big*0.55*vv.sp, a = rnd()*Math.PI*2; return new THREE.Vector3(Math.cos(a)*r, 0, Math.sin(a)*r).add(vv.off); }
         case 'kring': { const R = (3.2 + big*0.6)*vv.dist*spread; const a = (i/(vv.frac<1 ? Math.max(1,n-1) : n))*Math.PI*2*vv.frac + Math.PI/2 + vv.ang; return new THREE.Vector3(TREE_P.x + Math.cos(a)*R, 0, TREE_P.z + Math.sin(a)*R); }
         case 'tegenover': { const side = i%2===0 ? -1 : 1, k2 = Math.floor(i/2); return rotXZ(new THREE.Vector3(side*big*0.9*vv.dist*spread, 0, (k2-(Math.ceil(n/2)-1)/2)*gap*1.3*vv.sp*spread), vv.ang).add(vv.off); }
-        case 'uitgesloten': { const inGroup = i < n - 1;   // one form stands apart, the rest is a group if(inGroup){ const a = rnd()*Math.PI*2, r = Math.sqrt(rnd())*big*0.9*vv.sp; return rotXZ(new THREE.Vector3(Math.cos(a)*r*spread, 0, Math.sin(a)*r*spread), vv.ang).add(vv.off); }
+        case 'uitgesloten': {   // one form stands apart (the first), the rest is a group close together
+          if(i > 0){ const a = rnd()*Math.PI*2, r = Math.sqrt(rnd())*bigG*0.9*vv.sp; return rotXZ(new THREE.Vector3(Math.cos(a)*r*spread, 0, Math.sin(a)*r*spread), vv.ang).add(vv.off); }
           const a = vv.ang + Math.PI*0.4 + (i/n)*Math.PI*1.4 + (rnd()-0.5)*0.5, R = (big*3 + n*gap*0.35)*vv.dist*spread; return new THREE.Vector3(Math.cos(a)*R, 0, Math.sin(a)*R).add(vv.off); }
         case 'paar': { if(pairAt && pairAt[i]) return pairAt[i].clone().add(new THREE.Vector3((rnd()-0.5)*gap*k*0.25, 0, (rnd()-0.5)*gap*k*0.25)); const k2 = Math.floor(i/2), cx = (k2-(Math.ceil(n/2)-1)/2)*gap*2.2*vv.sp*spread; return rotXZ(new THREE.Vector3(cx + (i%2? big*0.35 : -big*0.35)*vv.dist*spread, 0, (rnd()-0.5)*0.4 + vv.curve*cx), vv.ang).add(vv.off); }
       } };
