@@ -3513,9 +3513,9 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
   // ---- exceptions the app itself does not offer, staged for the demo only:
   //      spread: the forms stand further apart (x the usual distance)
   //      groups: the family splits into clusters, each with its own colour and family of forms; random in number,
-  //              in how many forms each holds, in their size and in where they lie. Shown by "groepen" next to "gemengd";
+  //              in how many forms each holds, in their size and in where they lie. Shown by "groepen" under the colour swatches (there several colours can be picked);
   //              they stay as they are (also while the auto-cycles run) until "andere" is pressed.
-  let ex = null, grpSeed = 1;
+  let ex = null, grpSeed = 1, gPick = [];   // gPick: colours picked in the swatches while groups are on (empty: the standard six)
   const mkRnd = sd => { let s = (sd*2654435761 + 12345) >>> 0 || 1; return ()=> (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; };
   const GCOL = ['#e53935', '#1e88e5', '#fdd835', '#43a047', '#8e24aa', '#fb8c00'];
   function buildGroups(n, seed, Gfix){
@@ -3526,7 +3526,8 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
     while(cnt.reduce((a, b)=>a + b, 0) < n){ cnt[Math.floor(r()*G)]++; }
     const label = []; cnt.forEach((c, g)=>{ for(let k=0; k<c; k++) label.push(g); });
     for(let i=label.length-1; i>0; i--){ const j = Math.floor(r()*(i + 1)); [label[i], label[j]] = [label[j], label[i]]; }   // forms are spread over the groups at random
-    const cols = GCOL.slice(); for(let i=cols.length-1; i>0; i--){ const j = Math.floor(r()*(i + 1)); [cols[i], cols[j]] = [cols[j], cols[i]]; }
+    const idx = GCOL.map((_, i)=>i); for(let i=idx.length-1; i>0; i--){ const j = Math.floor(r()*(i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+    const pool = gPick.length ? gPick : GCOL, cols = idx.map(i=>pool[i % pool.length]);
     const grp = Array.from({length: G}, (_, g)=>({col: cols[g], seed: 4100 + Math.floor(r()*9000), c: 0.15 + r()*0.75, geo: r(), sp: 0.1 + r()*0.8, mult: 0.45 + r()*1.5, spread: 0.55 + r()*1.15, a: 0, d: 0, ph: r()*6.28}));
     const pts = [];   // centres at random in the whole space, not too close together
     grp.forEach(g=>{ let best = null, bd = -1; for(let t=0; t<40; t++){ const a = r()*Math.PI*2, d = Math.sqrt(r()), x = Math.cos(a)*d, z = Math.sin(a)*d, md = pts.length ? Math.min(...pts.map(q=>Math.hypot(q.x - x, q.z - z))) : 9; if(md > bd){ bd = md; best = {x, z}; } } pts.push(best); g.x = best.x; g.z = best.z; });
@@ -3557,16 +3558,22 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
     if(ex.spread && ex.spread !== 1) items.forEach(m=>{ if(m.pin) return; m.target.pos.x = c.x + (m.target.pos.x - c.x)*ex.spread; m.target.pos.z = c.z + (m.target.pos.z - c.z)*ex.spread; });
     settle();
   };
-  // "groepen" beside "gemengd" in the material panel
+  // "groepen" under the swatches in the material panel; while on, the swatches pick several colours at once
   (function(){
-    const mw = document.getElementById('multiWrap'); if(!mw) return;
-    const lab = document.createElement('label'); lab.className = 'tg'; lab.id = 'grpWrap'; lab.title = 'vormen in groepen, elk met eigen kleur en familie; "andere" husselt ze opnieuw';
-    lab.innerHTML = '<input type="checkbox" id="grp"><i></i>groepen'; mw.after(lab);
-    const sync = ()=>{ lab.style.display = mw.style.display; }; sync(); new MutationObserver(sync).observe(mw, {attributes: true, attributeFilter: ['style']});
+    const cw = document.getElementById('colors'), sw = document.getElementById('swatches'); if(!cw || !sw) return;
+    const lab = document.createElement('label'); lab.className = 'tg'; lab.id = 'grpWrap'; lab.style.marginTop = '10px'; lab.title = 'vormen in groepen, elk met eigen kleur en familie; kies meerdere kleuren; "andere" husselt ze opnieuw';
+    lab.innerHTML = '<input type="checkbox" id="grp"><i></i>groepen'; cw.appendChild(lab);
     const cb = lab.querySelector('input');
+    const rebuild = ()=>{ if(!ex) return; ex.gd = buildGroups(state.n, ex.seed); applyGroups(ex.gd); buildFamily(); };
     function start(){ grpSeed++; ex = {arr: state.arr, n: state.n, spread: 1, fixed: true, seed: grpSeed, gd: buildGroups(state.n, grpSeed)}; applyGroups(ex.gd); buildFamily(); }
-    cb.addEventListener('change', ()=>{ if(cb.checked){ const m = document.getElementById('multi'); if(m) m.checked = false; start(); } else { ex = null; state.ov = {}; buildFamily(); } });
-    document.getElementById('multi').addEventListener('change', e=>{ if(e.target.checked && cb.checked){ cb.checked = false; ex = null; state.ov = {}; buildFamily(); } });
+    const marks = ()=>{ sw.querySelectorAll('.sw').forEach(x=>x.classList.toggle('on', cb.checked ? gPick.includes(x.title) : x.title === state.color)); };
+    cb.addEventListener('change', ()=>{ if(cb.checked){ const m = document.getElementById('multi'); if(m) m.checked = false; gPick = []; marks(); start(); } else { ex = null; gPick = []; state.ov = {}; marks(); buildFamily(); } });
+    document.getElementById('multi').addEventListener('change', e=>{ if(e.target.checked && cb.checked){ cb.checked = false; ex = null; gPick = []; state.ov = {}; marks(); buildFamily(); } });
+    // with groups on a swatch toggles in or out of the picked set (the app's own single pick stays out of it)
+    sw.addEventListener('click', e=>{ const b = e.target.closest && e.target.closest('.sw'); if(!b || !cb.checked) return; e.stopPropagation(); e.preventDefault();
+      const i = gPick.indexOf(b.title); if(i < 0) gPick.push(b.title); else gPick.splice(i, 1); marks(); rebuild(); }, true);
+    sw.addEventListener('input', e=>{ if(!cb.checked || !e.target.matches || !e.target.matches('input[type=color]')) return; e.stopPropagation();
+      const c = e.target.value; if(!gPick.includes(c)) gPick.push(c); marks(); rebuild(); }, true);
     document.addEventListener('click', e=>{ if(cb.checked && e.target.closest && e.target.closest('#colShuffle')){ e.stopImmediatePropagation(); e.preventDefault(); start(); } }, true);
   })();
 
