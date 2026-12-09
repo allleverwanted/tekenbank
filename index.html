@@ -1249,19 +1249,37 @@ function placeTargets(){
     : {sp:0.55+rnd()*1.6, ang:rnd()*Math.PI*2, dist:0.6+rnd()*1.4, curve:(rnd()-0.5)*0.9, off:new THREE.Vector3((rnd()-0.5)*8, 0, (rnd()-0.5)*6), frac:0.4+rnd()*0.6, aniso:0.4+rnd()*1.2, cl:rnd(), gfrac:0.1+rnd()*0.8};
   const rotXZ = (v, a) => new THREE.Vector3(v.x*Math.cos(a) - v.z*Math.sin(a), v.y, v.x*Math.sin(a) + v.z*Math.cos(a));
   const placed = [];
+  // two by two grows out of the arrangement before it: the nearest forms pair up where they stood, the pairs move apart a little
+  let pairAt = null;
+  if(state.arr === 'paar' && state.arrVariant === 0 && n >= 2){
+    const pv = items.map(m=>m.target && m.target.pos ? m.target.pos.clone().setY(0) : null);
+    if(pv.every(Boolean)){
+      const left = pv.map((_, i)=>i), pairs = [];
+      while(left.length > 1){ const a = left.shift(); let bi = 0, bd = Infinity; left.forEach((b, j)=>{ const d = pv[a].distanceTo(pv[b]); if(d < bd){ bd = d; bi = j; } }); pairs.push([a, left.splice(bi, 1)[0]]); }
+      if(left.length) pairs.push([left[0]]);
+      const cs = pairs.map(pr=>pr.reduce((acc, i)=>acc.add(pv[i]), new THREE.Vector3()).divideScalar(pr.length)), cc = cs.reduce((acc, v)=>acc.add(v), new THREE.Vector3()).divideScalar(cs.length);
+      let minD = Infinity; cs.forEach((a, i)=>cs.forEach((b, j)=>{ if(j > i) minD = Math.min(minD, a.distanceTo(b)); }));
+      const need = gap*1.9, sc = cs.length > 1 && minD < need ? Math.min(6, need/Math.max(minD, 1e-3)) : 1;
+      pairAt = {};
+      pairs.forEach((pr, k)=>{ const c = cc.clone().add(cs[k].clone().sub(cc).multiplyScalar(sc)), d = pr.length > 1 ? pv[pr[1]].clone().sub(pv[pr[0]]) : new THREE.Vector3(1, 0, 0); if(d.lengthSq() < 1e-6) d.set(1, 0, 0); d.normalize();
+        pr.forEach((i, s)=>{ pairAt[i] = c.clone().add(d.clone().multiplyScalar((pr.length > 1 ? (s ? 1 : -1) : 0)*big*0.35)); }); });
+    }
+  }
   const clear = (x, z, r) => (!state.treeOn || Math.hypot(x-TREE_P.x, z-TREE_P.z) > TREE_R*0.55 + r) && placed.every(q => Math.hypot(x-q.x, z-q.z) > (q.r + r)*1.05);
   items.forEach((m,i)=>{
     const pos = new THREE.Vector3(), rot = new THREE.Euler(0,0,0,'YXZ'); const head = rnd()*Math.PI*2;
     const base = (k) => { const spread = 1 + k*0.12;
       switch(state.arr){
         case 'rij': { const t = (i-(n-1)/2)*gap*vv.sp*spread; return rotXZ(new THREE.Vector3(t, 0, vv.curve*t*t/Math.max(1,n*gap)), vv.ang).add(vv.off); }
-        case 'verspreid': { const R = Math.max(3, n*gap*0.45)*vv.sp*spread; const a = rnd()*Math.PI*2, r = Math.pow(rnd(), 0.5+vv.cl*1.5)*R; return rotXZ(new THREE.Vector3(Math.cos(a)*r*vv.aniso, 0, Math.sin(a)*r*0.8/vv.aniso), vv.ang).add(vv.off); }
+        case 'verspreid': { const R = Math.max(3, n*gap*0.45)*vv.sp*spread; const cand = () => { const a = rnd()*Math.PI*2, r = Math.pow(rnd(), 0.5+vv.cl*1.5)*R; return rotXZ(new THREE.Vector3(Math.cos(a)*r*vv.aniso, 0, Math.sin(a)*r*0.8/vv.aniso), vv.ang).add(vv.off); };
+          if(state.arrVariant !== 0 || !placed.length) return cand();
+          let best = null, bd = -1; for(let t=0; t<12; t++){ const c = cand(), d = Math.min(...placed.map(q=>Math.hypot(c.x - q.x, c.z - q.z))); if(d > bd){ bd = d; best = c; } } return best; }   // evenly spread: each form takes the free spot furthest from the others, so no clumps
         case 'hoop': { const r = Math.sqrt(rnd())*big*0.55*vv.sp, a = rnd()*Math.PI*2; return new THREE.Vector3(Math.cos(a)*r, 0, Math.sin(a)*r).add(vv.off); }
         case 'kring': { const R = (3.2 + big*0.6)*vv.dist*spread; const a = (i/(vv.frac<1 ? Math.max(1,n-1) : n))*Math.PI*2*vv.frac + Math.PI/2 + vv.ang; return new THREE.Vector3(TREE_P.x + Math.cos(a)*R, 0, TREE_P.z + Math.sin(a)*R); }
         case 'tegenover': { const side = i%2===0 ? -1 : 1, k2 = Math.floor(i/2); return rotXZ(new THREE.Vector3(side*big*0.9*vv.dist*spread, 0, (k2-(Math.ceil(n/2)-1)/2)*gap*1.3*vv.sp*spread), vv.ang).add(vv.off); }
-        case 'uitgesloten': { const inGroup = i < Math.min(n-1, Math.max(1, Math.round(n*vv.gfrac))); if(inGroup){ const a = rnd()*Math.PI*2, r = Math.sqrt(rnd())*big*0.9*vv.sp; return rotXZ(new THREE.Vector3(Math.cos(a)*r*spread, 0, Math.sin(a)*r*spread), vv.ang).add(vv.off); }
+        case 'uitgesloten': { const inGroup = i < n - 1;   // one form stands apart, the rest is a group if(inGroup){ const a = rnd()*Math.PI*2, r = Math.sqrt(rnd())*big*0.9*vv.sp; return rotXZ(new THREE.Vector3(Math.cos(a)*r*spread, 0, Math.sin(a)*r*spread), vv.ang).add(vv.off); }
           const a = vv.ang + Math.PI*0.4 + (i/n)*Math.PI*1.4 + (rnd()-0.5)*0.5, R = (big*3 + n*gap*0.35)*vv.dist*spread; return new THREE.Vector3(Math.cos(a)*R, 0, Math.sin(a)*R).add(vv.off); }
-        case 'paar': { const k2 = Math.floor(i/2), cx = (k2-(Math.ceil(n/2)-1)/2)*gap*2.2*vv.sp*spread; return rotXZ(new THREE.Vector3(cx + (i%2? big*0.35 : -big*0.35)*vv.dist*spread, 0, (rnd()-0.5)*0.4 + vv.curve*cx), vv.ang).add(vv.off); }
+        case 'paar': { if(pairAt && pairAt[i]) return pairAt[i].clone().add(new THREE.Vector3((rnd()-0.5)*gap*k*0.25, 0, (rnd()-0.5)*gap*k*0.25)); const k2 = Math.floor(i/2), cx = (k2-(Math.ceil(n/2)-1)/2)*gap*2.2*vv.sp*spread; return rotXZ(new THREE.Vector3(cx + (i%2? big*0.35 : -big*0.35)*vv.dist*spread, 0, (rnd()-0.5)*0.4 + vv.curve*cx), vv.ang).add(vv.off); }
       } };
     const r = m.footprint; let p = base(0), k = 0;
     if(state.arr!=='hoop'){
@@ -1380,7 +1398,7 @@ function alignRotQ(m){
 
 /* ============================================================ LAYOUT / TRANSITIONS */
 let animT = 1; const ease = t => t<.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
-const ARR_NAMES = {uitgesloten:'uitgesloten — groep en enkelingen', rij:'op een rij — schrift', verspreid:'verspreid — verhaal', hoop:'op een hoop — nest', kring:'kring om de boom — ontmoeting', tegenover:'twee tegenover — gesprek', paar:'paren — samen / apart'};
+const ARR_NAMES = {uitgesloten:'uitgesloten — groep en enkeling', rij:'op een rij — schrift', verspreid:'verspreid — verhaal', hoop:'op een hoop — nest', kring:'kring om de boom — ontmoeting', tegenover:'twee tegenover — gesprek', paar:'paren — samen / apart'};
 function layout(instant, reframe=false){
   placeTargets();
   // on a phone the forms stand a tenth closer together, so they stay large in the small picture (not the ring round the tree, nor the heap)
