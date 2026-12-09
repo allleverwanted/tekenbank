@@ -1242,7 +1242,9 @@ function requestBuild(o={}){ const t = performance.now(); if(!pendingBuild) pend
 function flushBuild(now){ if(!pendingBuild) return; if(now - pendLast < 90 && now - pendFirst < Math.max(260, buildCost*3)) return; const o = pendingBuild; pendingBuild = null; const t0 = performance.now(); buildFamily(o); buildCost = performance.now() - t0; holdFrames = 2; skipFt = 3; }
 
 /* ============================================================ PLACEMENT */
+var lastArr = null, grpArr = null;   // grpArr: the arrangement the group keeps when one form is put apart (alleen)
 function placeTargets(){
+  if(state.arr !== lastArr){ grpArr = state.arr === 'uitgesloten' ? (lastArr === 'uitgesloten' ? grpArr : lastArr) : null; lastArr = state.arr; }
   const n = items.length, big = Math.max(...items.map(m=>Math.max(m.size.x, m.size.z))), gap = big*1.15;
   resetRnd(state.seedBase + 13 + state.arrVariant*101);
   const vv = state.arrVariant===0 ? {sp:1, ang:0, dist:1, curve:0, off:new THREE.Vector3(0,0,0), frac:1, aniso:1, cl:0, gfrac:0.6}
@@ -1266,23 +1268,33 @@ function placeTargets(){
         pr.forEach((i, s)=>{ pairAt[i] = c.clone().add(d.clone().multiplyScalar((pr.length > 1 ? (s ? 1 : -1) : 0)*big*0.35)); }); });
     }
   }
-  const clear = (x, z, r) => (!state.treeOn || Math.hypot(x-TREE_P.x, z-TREE_P.z) > TREE_R*0.55 + r) && placed.every(q => Math.hypot(x-q.x, z-q.z) > (q.r + r)*1.05);
-  items.forEach((m,i)=>{
+  const ringArr = state.arr === 'kring' || (state.arr === 'uitgesloten' && grpArr === 'kring');
+  const clear = (x, z, r) => (!state.treeOn || Math.hypot(x-TREE_P.x, z-TREE_P.z) > (ringArr ? 0.9 : TREE_R*0.55) + r) && placed.every(q => Math.hypot(x-q.x, z-q.z) > (q.r + r)*1.05);
+  (state.arr === 'uitgesloten' && n > 1 ? [...items.keys()].slice(1).concat(0) : [...items.keys()]).forEach(i=>{ const m = items[i];   // alleen: the group first, then the one apart, which knows where the group lies
     const pos = new THREE.Vector3(), rot = new THREE.Euler(0,0,0,'YXZ'); const head = rnd()*Math.PI*2;
-    const base = (k) => { const spread = 1 + k*0.12;
-      switch(state.arr){
+    const baseA = (A, i, n, k) => { const spread = 1 + k*0.12;
+      switch(A){
         case 'rij': { const t = (i-(n-1)/2)*gap*vv.sp*spread; return rotXZ(new THREE.Vector3(t, 0, vv.curve*t*t/Math.max(1,n*gap)), vv.ang).add(vv.off); }
         case 'verspreid': { const R = Math.max(3, n*gap*0.45)*vv.sp*spread; const cand = () => { const a = rnd()*Math.PI*2, r = Math.pow(rnd(), 0.5+vv.cl*1.5)*R; return rotXZ(new THREE.Vector3(Math.cos(a)*r*vv.aniso, 0, Math.sin(a)*r*0.8/vv.aniso), vv.ang).add(vv.off); };
           if(state.arrVariant !== 0 || !placed.length) return cand();
           let best = null, bd = -1; for(let t=0; t<12; t++){ const c = cand(), d = Math.min(...placed.map(q=>Math.hypot(c.x - q.x, c.z - q.z))); if(d > bd){ bd = d; best = c; } } return best; }   // evenly spread: each form takes the free spot furthest from the others, so no clumps
         case 'hoop': { const r = Math.sqrt(rnd())*big*0.55*vv.sp, a = rnd()*Math.PI*2; return new THREE.Vector3(Math.cos(a)*r, 0, Math.sin(a)*r).add(vv.off); }
-        case 'kring': { const R = (3.2 + big*0.6)*vv.dist*spread; const a = (i/(vv.frac<1 ? Math.max(1,n-1) : n))*Math.PI*2*vv.frac + Math.PI/2 + vv.ang; return new THREE.Vector3(TREE_P.x + Math.cos(a)*R, 0, TREE_P.z + Math.sin(a)*R); }
+        case 'kring': { const R = Math.max(1.1 + big*0.55, n*gap*1.05/(2*Math.PI*Math.max(0.4, vv.frac)))*vv.dist*spread;   // close round the trunk
+          const a = (i/(vv.frac<1 ? Math.max(1,n-1) : n))*Math.PI*2*vv.frac + Math.PI/2 + vv.ang; return new THREE.Vector3(TREE_P.x + Math.cos(a)*R, 0, TREE_P.z + Math.sin(a)*R); }
         case 'tegenover': { const side = i%2===0 ? -1 : 1, k2 = Math.floor(i/2); return rotXZ(new THREE.Vector3(side*big*0.9*vv.dist*spread, 0, (k2-(Math.ceil(n/2)-1)/2)*gap*1.3*vv.sp*spread), vv.ang).add(vv.off); }
         case 'uitgesloten': {   // one form stands apart (the first), the rest is a group close together
           if(i > 0){ const a = rnd()*Math.PI*2, r = Math.sqrt(rnd())*bigG*0.9*vv.sp; return rotXZ(new THREE.Vector3(Math.cos(a)*r*spread, 0, Math.sin(a)*r*spread), vv.ang).add(vv.off); }
           const a = vv.ang + Math.PI*0.4 + (i/n)*Math.PI*1.4 + (rnd()-0.5)*0.5, R = (big*3 + n*gap*0.35)*vv.dist*spread; return new THREE.Vector3(Math.cos(a)*R, 0, Math.sin(a)*R).add(vv.off); }
-        case 'paar': { if(pairAt && pairAt[i]) return pairAt[i].clone().add(new THREE.Vector3((rnd()-0.5)*gap*k*0.25, 0, (rnd()-0.5)*gap*k*0.25)); const k2 = Math.floor(i/2), cx = (k2-(Math.ceil(n/2)-1)/2)*gap*2.2*vv.sp*spread; return rotXZ(new THREE.Vector3(cx + (i%2? big*0.35 : -big*0.35)*vv.dist*spread, 0, (rnd()-0.5)*0.4 + vv.curve*cx), vv.ang).add(vv.off); }
+        case 'paar': { if(A === state.arr && pairAt && pairAt[i]) return pairAt[i].clone().add(new THREE.Vector3((rnd()-0.5)*gap*k*0.25, 0, (rnd()-0.5)*gap*k*0.25)); const k2 = Math.floor(i/2), cx = (k2-(Math.ceil(n/2)-1)/2)*gap*2.2*vv.sp*spread; return rotXZ(new THREE.Vector3(cx + (i%2? big*0.35 : -big*0.35)*vv.dist*spread, 0, (rnd()-0.5)*0.4 + vv.curve*cx), vv.ang).add(vv.off); }
       } };
+    const solo = grpArr && grpArr !== 'hoop' && grpArr !== 'uitgesloten' ? grpArr : null;
+    const base = (k) => {
+      if(state.arr !== 'uitgesloten' || n < 2) return baseA(state.arr, i, n, k);
+      if(i > 0) return solo ? baseA(solo, i - 1, n - 1, k) : baseA('uitgesloten', i, n, k);
+      if(!placed.length) return baseA('uitgesloten', i, n, k);
+      const c = placed.reduce((acc, q)=>({x: acc.x + q.x/placed.length, z: acc.z + q.z/placed.length}), {x: 0, z: 0}), rG = Math.max(...placed.map(q=>Math.hypot(q.x - c.x, q.z - c.z) + q.r));
+      const line = solo === 'rij' || solo === 'paar', a = line ? vv.ang + Math.PI/2 : vv.ang + Math.PI*0.4, d = (line ? big*1.6 + gap*1.2 : rG + big*1.6) + k*gap*0.3;   // off the line, outside the ring or the group
+      return new THREE.Vector3(c.x + Math.cos(a)*d, 0, c.z + Math.sin(a)*d); };
     const r = m.footprint; let p = base(0), k = 0;
     if(state.arr!=='hoop'){
       while(!clear(p.x, p.z, r) && k < 40){ k++; p = base(k); if(k>8 && k%2===0){ p.x += (rnd()-0.5)*gap*k*0.3; p.z += (rnd()-0.5)*gap*k*0.3; } }
@@ -1469,11 +1481,12 @@ function sceneBounds(){
   items.forEach(m=>{ const bb = m.mesh.geometry.boundingBox.clone(); bb.applyMatrix4(new THREE.Matrix4().compose(m.target.pos, new THREE.Quaternion().setFromEuler(m.target.rot), new THREE.Vector3(1,1,1))); box.union(bb); });
   if(box.isEmpty()) box.set(new THREE.Vector3(-1,0,-1), new THREE.Vector3(1,1,1));
   const c = new THREE.Vector3(), sz = new THREE.Vector3(); box.getCenter(c); box.getSize(sz);
-  return {center:c, radius: Math.max(0.3, Math.max(sz.x, sz.z)*0.5, sz.y*0.7)};
+  return {center:c, radius: Math.max(0.3, Math.max(sz.x, sz.z)*0.5, sz.y*0.7), diag: Math.max(0.3, Math.hypot(sz.x, sz.z)*0.5, sz.y*0.7)};
 }
 function frame(instant, fit=false, mode=''){
-  const {center, radius} = sceneBounds();
-  const dist = (radius/Math.tan(THREE.MathUtils.degToRad(persp.fov)/2))*1.25*sheetFit() + radius*0.4;   // on a phone with the sheet up: fit into the free part
+  const {center, radius, diag} = sceneBounds();
+  const vf = THREE.MathUtils.degToRad(persp.fov), fe = Math.min(vf, 2*Math.atan(Math.tan(vf/2)*Math.max(0.2, persp.aspect || 1)));   // the narrower of the two angles: on a phone that is the width
+  const dist = (diag/Math.tan(fe/2))*1.1*sheetFit() + diag*0.3;   // the whole set fits, corners included   // on a phone with the sheet up: fit into the free part
   const tgt = center.clone(); tgt.y = Math.max(0, Math.min(center.y, radius*0.35));
   const curOff = camera.position.clone().sub(controls.target); const curDist = curOff.length();
   let pos;
@@ -1498,7 +1511,7 @@ function frame(instant, fit=false, mode=''){
   { const toD = pos.distanceTo(tgt), cd = curDist || toD;   // never let new zoom limits snap the camera mid-move
     controls.minDistance = Math.min(Math.max(0.05, radius*0.15), cd, toD); controls.maxDistance = Math.max(3, dist*4, cd, toD); }
   if(camera.isPerspectiveCamera) camera.near = Math.max(0.01, radius*0.01);
-  else if(fit){ const a = camera.right/camera.top; const h = radius*1.3; camera.top=h; camera.bottom=-h; camera.left=-h*a; camera.right=h*a; camera.zoom=1; }
+  else if(fit){ const a = camera.right/camera.top; const h = diag*1.15/Math.min(1, a); camera.top=h; camera.bottom=-h; camera.left=-h*a; camera.right=h*a; camera.zoom=1; }
   camera.updateProjectionMatrix();
 }
 function resize(){ const w = view.clientWidth, h = view.clientHeight; if(!w || !h) return; renderer.setSize(w, h, true); if(camera.isPerspectiveCamera) camera.aspect = w/h; else { const a = w/h, t = camera.top; camera.left = -t*a; camera.right = t*a; } camera.updateProjectionMatrix();
@@ -1529,9 +1542,11 @@ function cloneVals(v){ const o = {sunP:v.sunP.clone()}; VK_C.forEach(k=>o[k] = v
 function copyVals(d, s){ VK_C.forEach(k=>d[k].copy(s[k])); d.sunP.copy(s.sunP); VK_N.forEach(k=>d[k] = s[k]); }
 function lerpVals(d, a, b, t){ VK_C.forEach(k=>d[k].lerpColors(a[k], b[k], t)); d.sunP.lerpVectors(a.sunP, b.sunP, t); VK_N.forEach(k=>d[k] = a[k] + (b[k]-a[k])*t); }
 const envNow = envVals(ENVS.dag); let envFrom = null, envTo = null, envT = 1, envKey = null, envDirty = false, envSmooth = false;
+var fogBase = null;
+function fogFit(){ if(!scene.fog || !fogBase || !controls) return; const ex = Math.max(0, camera.position.distanceTo(controls.target) - 9); scene.fog.near = fogBase[0] + ex*0.85; scene.fog.far = fogBase[1] + ex*1.15; }   // the mist moves back with the camera: close by it hangs between the forms, from far away they stay visible
 function applyEnv(v){
   if(!(scene.background && scene.background.isColor)) scene.background = new THREE.Color(); scene.background.copy(v.bg);
-  if(!scene.fog) scene.fog = new THREE.Fog(0xffffff, 1, 2); scene.fog.color.copy(v.bg); scene.fog.near = v.f0; scene.fog.far = v.f1;
+  if(!scene.fog) scene.fog = new THREE.Fog(0xffffff, 1, 2); scene.fog.color.copy(v.bg); scene.fog.near = v.f0; scene.fog.far = v.f1; fogBase = [v.f0, v.f1]; fogFit();
   sun.color.copy(v.sun); sun.intensity = v.sunI*1.1; sun.position.copy(v.sunP); realSunApply(); hemi.color.copy(v.hc); hemi.groundColor.copy(v.hg); hemi.intensity = v.hi*0.82;   // a touch more sun, a touch less sky: shadows read better
   groundStd.color.copy(v.gr); canopyMat.color.copy(v.ca); trunkMat.color.copy(v.tr); tintPointTree(); view.style.backgroundColor = '#' + v.bg.getHexString(); skyMat.uniforms.op.value = v.sky; sky.visible = v.sky > 0.003; if(WEATHER) weatherApply(v); envLight(v);
   // white play glyph: its shadow deepens on light backgrounds so it stays readable
@@ -2290,7 +2305,7 @@ renderer.setAnimationLoop(now=>{
     items.forEach(m=>{ if(m.pin){ if(m.pin.seen) m.pin = null; else m.pin.seen = true; } });   // a form put aside stays there for one complete scene, then follows again
     layout(false, true); } }
   flushBuild(now);
-  tick(dt); tickMorph(dt); liftAnimating(); tickLogo(dt); controls.update(); camFloor(); camGuard(now); fxTick(dt, now);
+  tick(dt); tickMorph(dt); liftAnimating(); tickLogo(dt); controls.update(); camFloor(); camGuard(now); fxTick(dt, now); fogFit();
   }catch(err){ recover(err); }
   try{
     if(outlineFx.enabled) outlineFx.render(scene, camera); else renderer.render(scene, camera);
