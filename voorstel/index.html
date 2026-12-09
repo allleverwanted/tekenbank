@@ -2783,15 +2783,17 @@ applySeason();
 /* --- on phone and tablet the months are a carousel of whole words, endless, the current month in the middle (on a desktop: the initials) --- */
 const moEl = $('months'), moOrig = [...moEl.querySelectorAll('.mo')], MOQ = matchMedia('(min-width:0px)');   // whole month names in the carousel, on every screen
 const moClone = b => { const c = b.cloneNode(true); c.classList.add('clone'); c.tabIndex = -1; c.setAttribute('aria-hidden', 'true'); return c; };
-moEl.prepend(...moOrig.map(moClone)); moEl.append(...moOrig.map(moClone));
+const MO_K = 3;   // copies on each side: enough that the endless jump never hits the end of the bar, also on a wide screen
+for(let k=0; k<MO_K; k++){ moEl.prepend(...moOrig.map(moClone)); moEl.append(...moOrig.map(moClone)); }
 moEl.addEventListener('click', e=>{ const c = e.target.closest('.mo'); if(!c) return; if(c.classList.contains('clone')){ const o = moOrig[+c.dataset.m]; if(o) o.click(); return; } setTimeout(()=>centerMonth(true), 30); });
 function centerMonth(smooth){ if(!document.documentElement.classList.contains('mc')) return; const b = moOrig[seasonMonth()]; if(!b || !moEl.clientWidth) return;
   moEl.scrollTo({left:b.offsetLeft + b.offsetWidth/2 - moEl.clientWidth/2, behavior:smooth ? 'smooth' : 'auto'}); }
 function monthsMode(){ const car = MOQ.matches; document.documentElement.classList.toggle('mc', car);
   moEl.querySelectorAll('.mo').forEach(b=>{ const n = MONTHS[+b.dataset.m]; b.textContent = car ? n : n[0]; }); requestAnimationFrame(()=>centerMonth(false)); }
 moEl.addEventListener('scroll', ()=>{ if(!document.documentElement.classList.contains('mc')) return;   // endless: past one set of copies, jump back by exactly one set
-  const setW = moOrig[0].offsetLeft - moEl.children[0].offsetLeft; if(setW <= 0) return;
-  if(moEl.scrollLeft < setW*0.5) moEl.scrollLeft += setW; else if(moEl.scrollLeft > setW*1.5) moEl.scrollLeft -= setW; }, {passive:true});
+  const setW = moOrig[0].offsetLeft - moEl.children[(MO_K - 1)*12].offsetLeft; if(setW <= 0) return;
+  const max = moEl.scrollWidth - moEl.clientWidth, lo = setW*0.75, hi = max - setW*0.75; if(hi - lo < setW) return;   // a jump must land inside the bar, or it would not be seamless
+  if(moEl.scrollLeft < lo) moEl.scrollLeft += setW; else if(moEl.scrollLeft > hi) moEl.scrollLeft -= setW; }, {passive:true});
 new ResizeObserver(()=>centerMonth(false)).observe(moEl);
 MOQ.addEventListener('change', monthsMode); monthsMode();
 /* --- weather: small fair-weather clouds drift in the 'wolkjes' sky; it rains in 'regen'; from December to February
