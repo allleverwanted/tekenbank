@@ -413,7 +413,6 @@ body.kids #back{display:none}
 .bl-paper .bl-inner{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - var(--under, 0px) - 14px),transparent calc(100% - var(--under, 0px) + 2px));mask-image:linear-gradient(to bottom,#000 calc(100% - var(--under, 0px) - 14px),transparent calc(100% - var(--under, 0px) + 2px))}   /* the text fades out just above the menu below: nothing shows through its gaps */
 .bl-paper .bl-edge{position:absolute;right:0;top:0;bottom:0;width:14px;cursor:grab;touch-action:none}
 .bl-tab{position:fixed;left:0;top:0;width:24px;padding:12px 0;border:1px solid var(--ink);border-left:0;border-radius:0 6px 6px 0;background:var(--paper);color:var(--ink);font:14px/22px var(--font);writing-mode:vertical-rl;white-space:nowrap;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;justify-content:flex-start;align-items:center;will-change:transform}
-.bl-cues{margin-top:24px;border-top:1px solid var(--ink);padding-top:10px} .bl-cues h4{margin:16px 0 4px;font-weight:600;font-size:13px} .bl-cues button{display:block;width:100%;text-align:left;padding:7px 0;border:0;border-bottom:1px solid var(--rule,#c4c4c4);background:none;font:inherit;font-size:13px;color:var(--ink);cursor:grab} .bl-cues button:active{cursor:grabbing} .bl-cues button b{display:inline-block;min-width:34px}
 .bl-tab:active,.bl-ref:active,#gate button:active,.bl-paper .bl-edge:active{cursor:grabbing}
 /* hovering a resting tab pulls its whole card out a few px (see peek() in the script), like the cards of the deck below */
 .bl-paper.bl-anim{transition:transform .3s cubic-bezier(.4,.5,.2,1)}
@@ -3853,17 +3852,6 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
     showExample(a);
   });
 
-  // ---- temporary cue list on Bijlagen: click through every transition and composition to check them
-  setTimeout(()=>{
-    const inner = cards[cards.length - 1].paper.querySelector('.bl-inner'); if(!inner) return;
-    const rows = [], add = (g, id, label, fn)=> rows.push({g, id, label, fn}), LET = ['A','V','C','P','T','B'];
-    cards.forEach((c, si)=>{ let n = 0; c.paper.querySelectorAll('.bl-ref').forEach(r=>{ n++; add('Voorbeelden uit de bladen', LET[si] + n, SHEETS[si].label + ': ' + r.textContent, ()=> showExample(r)); }); });
-    const box = document.createElement('div'); box.className = 'bl-cues'; let g = '';
-    box.innerHTML = '<h3>Cues (tijdelijk)</h3><p class="note">Tik een cue om die overgang of compositie te spelen. Noteer de nummers met je correcties in Obsidian: Terbank - cues.</p>';
-    rows.forEach(r=>{ if(r.g !== g){ g = r.g; const h = document.createElement('h4'); h.textContent = g; box.appendChild(h); }
-      const bt = document.createElement('button'); bt.type = 'button'; bt.innerHTML = '<b>' + r.id + '</b> '; bt.appendChild(document.createTextNode(r.label)); bt.addEventListener('click', ()=>{ try{ r.fn(); }catch(e){ console.warn(e); } }); box.appendChild(bt); });
-    inner.appendChild(box);
-  }, 2500);
 
   addEventListener('resize', layout);
   layout(); setTimeout(layout, 400);   // again once the app has laid out its own deck
