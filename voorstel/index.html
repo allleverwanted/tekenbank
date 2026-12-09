@@ -3605,14 +3605,17 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
   // ---- references: a base preset plus the changes the reference names
   // every cue builds on the one before and changes only what it names; the first cue of a reading starts from its own preset
   //   a preset in a later cue brings its arrangement and its forms, but keeps the look (material, colour, light, audience) of the one before
-  let cueOn = false, camKid = false, flatByCue = false;
+  let cueOn = false, camKid = false, flatByCue = false, cueN = 0;
+  // a small family for the cues: two children and an adult (the app itself offers child, adult, both or a group)
+  try{ WHO_H.gezin = [1.2, 1.7, 1.05]; if(!H_WHO.includes('gezin')) H_WHO.push('gezin');
+    const ws = document.getElementById('who'); if(ws && !ws.querySelector('option[value="gezin"]')){ const o = document.createElement('option'); o.value = 'gezin'; o.textContent = 'twee kinderen + volwassene'; ws.querySelector('option[value="groep"]').before(o); } }catch(_){ }
   const PS_KEYS = ['arr','arrVariant','ori','dir','n','sc','seedBase','tube','complexity','spatial','geo','variation'];
   function showExample(el){
     const set = {};
     (el.dataset.set || '').split(',').forEach(kv=>{ const i = kv.indexOf(':'); if(i < 0) return; const k = kv.slice(0, i).trim(), v = kv.slice(i + 1).trim(); set[k] = /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : v === 'true' ? true : v === 'false' ? false : v; });
     const pre = set.ps ? decodeState(set.ps) : null; if(set.ps && !pre) return;
     const fresh = !cueOn; let p;
-    if(fresh){ p = pre || decodeState(BASE); if(!p) return; camKid = false; flatByCue = false; }
+    if(fresh){ p = pre || decodeState(BASE); if(!p) return; camKid = false; flatByCue = false; cueN = 0; }
     else {
       p = {state: {...state}, morph: {tube: state.tube, spatial: state.spatial}, people: null, cam: {pos: camera.position.toArray(), tgt: controls.target.toArray(), top: camera.isOrthographicCamera ? camera.top : null}};
       if(pre){ PS_KEYS.forEach(k=>{ p.state[k] = pre.state[k]; }); if(!state.top && !camKid) p.cam = pre.cam; }
@@ -3621,6 +3624,9 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
     let moved = !!pre && !fresh;
     Object.keys(set).forEach(k=>{ if(k === 'ps' || k === 'cam' || k === 'spread' || k === 'groups') return; if(k === 'arr' || k === 'n' || k === 'sc') moved = true; p.state[k] = set[k]; });
     p.morph.tube = p.state.tube; p.morph.spatial = p.state.spatial;
+    // the audience: the same figures walk on to a new spot; now and then an adult, later another child, joins them
+    if(!fresh && !('who' in set)){ cueN++; const up = {kind: 'beide', beide: 'gezin'}; if(cueN % 3 === 0 && up[p.state.who]) p.state.who = up[p.state.who]; }
+    p.state.figSeed = (state.figSeed || 1) + 1; p.people = peopleSpots.map(q=>({...q}));
     p.state.ov = {};   // no per-form leftovers from an earlier example
     items.forEach(m=>{ m.pin = null; m.frozen = false; });   // forms that were put aside follow the example again
     ex = (set.spread || set.groups) ? {arr: p.state.arr, n: p.state.n, spread: set.spread || 1, groups: set.groups || 0} : null;
@@ -3628,7 +3634,7 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
     const gb = document.getElementById('grp'); if(gb) gb.checked = false;
     if(fresh && !('env' in set)){ p.state.env = 'wit'; if(!('shade' in set) && p.state.shade === 'standaard'){ p.state.shade = 'vlak'; flatByCue = true; } }   // the sketch while reading
     if('env' in set && set.env !== 'wit' && flatByCue && !('shade' in set)){ p.state.shade = 'standaard'; flatByCue = false; }   // a real light gets its shadows back
-    restoreP(p);
+    restoreP(p); try{ placePeople(true); }catch(_){ }   // the figures that still fit are kept and walk; new ones grow in
     const click = id => { const b = document.getElementById(id); if(b) b.click(); };
     if(set.cam === 'boven'){ camKid = false; setTimeout(()=> click('viewTop'), 80); }
     else if(set.cam === 'kind'){ camKid = true; setTimeout(()=> click('eyeKid'), 80); }
