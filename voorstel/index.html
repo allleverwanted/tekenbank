@@ -3709,25 +3709,17 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
     const lines = [...document.querySelectorAll('#tabbar .card')].filter(cd=>!cd.querySelector('.gt[aria-pressed="true"]')).map(cd=>cd.getBoundingClientRect().top + 22).filter(t=>t > 0);
     const under = lines.length ? Math.max(0, innerHeight - Math.min(...lines)) : gts.length ? Math.max(0, innerHeight - Math.min(...gts)) : 110;   // from the deck's top line down
     const deckTop = gts.length ? Math.max(200, Math.min(...gts) - 6) : innerHeight - 110;   // the tabs end above the deck's own tabs; an open page runs over them
-    // the tabs fill the top 70 % of the height above the deck, scaled without steps: with room to spare they spread out evenly;
-    // short of room they slide over each other little by little, a short label further than a long one, until each tab shows
-    // only its own words (then a smaller font, and as a last resort the column scrolls)
+    // the tabs fill the top 70 % of the height above the deck, all the same size as long as there is room; only when they must
+    // be scaled down do they slide over each other little by little, a short label further than a long one, until each tab shows
+    // only its own words. Beyond that the column scrolls.
     const target = (deckTop - 10)*0.7;
-    let tops, lens, colH;
-    const fit = fs => {
-      cards.forEach(c=>{ c.tab.style.fontSize = fs + 'px'; c.tab.style.height = 'auto'; });
-      const nat = cards.map(c=>c.tab.offsetHeight), tall = Math.max(...nat), mins = nat.map(h=>h - 12 + 3), last = nat[N - 1] + 8;   // 12: a tab's bottom padding, 3: a breath before the next tab
-      const A = (N - 1)*tall, B = mins.slice(0, N - 1).reduce((x, y)=>x + y, 0), room = target - last;
-      let steps;
-      if(A <= room) steps = nat.map(()=> room/(N - 1));   // room to spare: even steps, filling the 70 %
-      else { const k = Math.max(0, Math.min(1, (A - room)/Math.max(1, A - B))); steps = mins.map(m=>(1 - k)*tall + k*m); }
-      tops = [0]; for(let i=1; i<N; i++) tops.push(tops[i - 1] + steps[i - 1]);
-      lens = nat.map((h, i)=> Math.max(h, (i < N - 1 ? steps[i] : h) + 8));
-      colH = tops[N - 1] + lens[N - 1];
-      return {B, last, room};
-    };
-    const f14 = fit(14); if(f14.B > f14.room) fit(12);
-    const step = colH/N;
+    cards.forEach(c=>{ c.tab.style.fontSize = '14px'; c.tab.style.height = 'auto'; });
+    const nat = cards.map(c=>c.tab.offsetHeight), tall = Math.max(...nat), mins = nat.map(h=>h - 12 + 3);   // 12: a tab's bottom padding, 3: a breath before the next tab
+    const even = (target - 8)/N, sumMin = mins.reduce((x, y)=>x + y, 0);
+    const steps = even >= tall ? nat.map(()=> even)   // room: every tab the same, filling the 70 %
+      : (k => mins.map(m=>(1 - k)*tall + k*m))(Math.max(0, Math.min(1, (N*tall - (target - 8))/Math.max(1, N*tall - sumMin))));
+    const tops = [0]; for(let i=1; i<N; i++) tops.push(tops[i - 1] + steps[i - 1]);
+    const lens = nat.map((h, i)=> Math.max(h, steps[i] + 8)), colH = tops[N - 1] + lens[N - 1], step = colH/N;
     L.tops = tops; L.lens = lens;
     L.scrollMax = Math.max(0, 10 + colH - deckTop); L.step = step; L.off = Math.min(L.off || 0, L.scrollMax);   // too many for the height: the column scrolls
     L = {...L, pw: Math.min(460, W - 24 - 14), bd: 0};   // a closed page is all the way out of sight: only its tab shows
