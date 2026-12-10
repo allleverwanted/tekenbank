@@ -3718,7 +3718,7 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
     const step = Math.max(tallest, slot);
     // each tab lies over the one above it, like dividers. On a small screen as far as each label allows: the next tab starts
     // just below the previous tab's words, so a short label takes little room and a long one more
-    const small = matchMedia('(max-width: 760px), (max-height: 760px)').matches || N * tallest + 18 > avail;
+    const small = matchMedia('(max-width: 760px), (max-height: 760px)').matches || 10 + N * tallest + 8 > deckTop - innerHeight * 0.3;   // also on a big screen, as soon as the tabs would take the free 30 % above the deck
     const nat = cards.map(c=>c.tab.offsetHeight), tops = [0];
     cards.forEach((c, i)=>{ if(i) tops.push(tops[i - 1] + (small ? nat[i - 1] - 12 + 3 : step)); });   // 12: the tab's own bottom padding, 3: a breath before the next tab
     L.tops = tops; L.lens = cards.map((c, i)=> small ? Math.max(nat[i], (i < N - 1 ? tops[i + 1] - tops[i] : 0) + 10) : step + 8);
