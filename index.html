@@ -121,12 +121,12 @@
   /* presets: centred at the top of the scene */
   #presetsWrap{position:absolute;z-index:7;top:12px;left:max(12px, env(safe-area-inset-left, 0px));max-width:calc(100% - 190px);display:flex;align-items:center;gap:4px;padding:4px 0;max-width:calc(100% - 24px)}
   #presets{display:inline-flex;gap:4px;flex-wrap:wrap}
-  #presets button,#pAdd{min-width:26px;height:26px;padding:0 6px;border:0;border-radius:999px;font-variant-numeric:tabular-nums;touch-action:none;background:var(--glass);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);transition:background .18s ease-out}
-  #presets button:hover,#pAdd:hover{background:var(--hover)}
-  #presets button.on{background:var(--ink);color:var(--paper)}
+  #presets button,#pAdd{min-width:39px;height:39px;padding:0 9px;border:0;border-radius:999px;font-size:21px;font-variant-numeric:tabular-nums;touch-action:none;background:none;transition:background .18s ease-out}
+  #presets button:hover,#pAdd:hover{opacity:.55}   /* no shape behind the numbers: hover dims, the chosen one is underlined */
+  #presets button.on{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
   .fp p.hint{margin:6px 0 2px;font-size:12px;line-height:1.4;opacity:.7}
   #preHint{display:none} html.m #preHint{display:block}
-  @media (pointer:coarse){ #presetsWrap{gap:10px;padding:6px 0} #presets{gap:10px} #presets button,#pAdd{min-width:40px;height:40px;padding:0 10px;font-size:16px} }   /* a finger needs bigger, further apart presets */
+  @media (pointer:coarse){ #presetsWrap{gap:10px;padding:6px 0} #presets{gap:10px} #presets button,#pAdd{min-width:60px;height:60px;padding:0 15px;font-size:24px} }   /* a finger needs bigger, further apart presets */
   #presets button.drag{position:relative;z-index:3;transition:none;cursor:grabbing;box-shadow:0 2px 8px rgba(0,0,0,.18)}   /* a preset picked up to move */
   #pAdd{border-style:dashed}
   #bLink{width:30px;height:30px;flex:none;display:flex;align-items:center;justify-content:center;border:1px solid var(--ink);border-radius:999px;background:var(--glass);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);transition:background .18s ease-out}
