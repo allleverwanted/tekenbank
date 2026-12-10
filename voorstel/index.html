@@ -3722,7 +3722,7 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
     const lens = nat.map((h, i)=> Math.max(h, steps[i] + 8)), colH = tops[N - 1] + lens[N - 1], step = colH/N;
     L.tops = tops; L.lens = lens;
     L.scrollMax = Math.max(0, 10 + colH - deckTop); L.step = step; L.off = Math.min(L.off || 0, L.scrollMax);   // too many for the height: the column scrolls
-    L = {...L, pw: Math.min(460, W - 24 - 14), bd: 0};   // a closed page is all the way out of sight: only its tab shows
+    L = {...L, pw: Math.min(460, W - 24 - 14, W <= 760 ? Math.round(W*0.8) : Infinity), bd: 0};   // on a phone the page takes at most 80 % of the width   // a closed page is all the way out of sight: only its tab shows
     cards.forEach(c=>{
       c.paper.style.width = L.pw + 'px';
       c.paper.style.setProperty('--under', under + 'px');   // the deck below lies over the page: the text can scroll up clear of it
