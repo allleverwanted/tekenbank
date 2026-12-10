@@ -3336,7 +3336,8 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
     const dx = tip.x - cx, dy = tip.y - cy;
     if(Math.abs(dx) < bw/2 + 12 && Math.abs(dy) < bh/2 + 12){ TL.classList.remove('on'); return; }
     TL.setAttribute('width', W); TL.setAttribute('height', H);
-    const sx = (bw/2)/(Math.abs(dx) || 1e-6), sy = (bh/2)/(Math.abs(dy) || 1e-6), vert = sx < sy, s0 = Math.min(sx, sy), px = cx + dx*s0, py = cy + dy*s0;
+    const sx = (bw/2)/(Math.abs(dx) || 1e-6), sy = (bh/2)/(Math.abs(dy) || 1e-6), vert = sx < sy, s0 = Math.min(sx, sy), cm = 11 + 14;   // cm: the base keeps this far from a corner
+    const px = vert ? cx + dx*s0 : Math.max(bl + cm, Math.min(bl + bw - cm, cx + dx*s0)), py = vert ? Math.max(bt + cm, Math.min(bt + bh - cm, cy + dy*s0)) : cy + dy*s0;
     const hwb = 11, nx = vert ? -Math.sign(dx) : 0, ny = vert ? 0 : -Math.sign(dy);
     const b1 = vert ? [px, py - hwb] : [px - hwb, py], b3 = vert ? [px, py + hwb] : [px + hwb, py], tipx = tip.x, tipy = tip.y, ex = (px + tipx)/2, ey = (py + tipy)/2;
     const ctl = b => { const mx = (b[0] + tipx)/2, my = (b[1] + tipy)/2; return [mx + (ex - mx)*0.55, my + (ey - my)*0.55]; };
@@ -3359,10 +3360,14 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
       if(cur.enter) try{ cur.enter(); }catch(_){ }
       B.querySelector('p').textContent = cur.text; B.querySelector('.k').textContent = (i + 1) + '/' + steps.length; B.querySelector('.n').textContent = i === steps.length - 1 ? 'klaar' : 'volgende';
       B.classList.add('on'); place(cur, 'live');
+      if(i === steps.length - 1){ const my = token; clearTimeout(TD); TD = setTimeout(()=>{ if(my === token) dissolve(); }, 5000); }   // the last frame dissolves by itself
     }, 640);
   }
+  let TD = 0;
+  function dissolve(){ const my = token, els = [R, B, TL]; els.forEach(el=>{ el.style.transition = 'opacity 1s ease'; }); B.classList.remove('on'); R.classList.remove('on'); hideTail();
+    setTimeout(()=>{ els.forEach(el=>{ el.style.transition = ''; }); if(my === token) end(); }, 1050); }
   (function follow(){ if(window.tbIntroRunning && cur && cur.track && B.classList.contains('on') && performance.now() - (cur.t0 || 0) > (cur.followAfter ?? 750)) place(cur, 'follow'); requestAnimationFrame(follow); })();   // a subject that moves by itself keeps its light, frame by frame
-  function end(){ token++; window.tbIntroRunning = false; dkLock = null; hideTail(); thaw(); clearTimeout(T); clearTimeout(T2); runPL(); if(cur && cur.leave) try{ cur.leave(); }catch(_){ } cur = null; B.classList.remove('on'); R.classList.remove('on'); setTimeout(()=>{ if(!window.tbIntroRunning) R.style.visibility = 'hidden'; }, 800); HG.style.opacity = '0'; bm = null; if(bmRaf) cancelAnimationFrame(bmRaf); bmRaf = 0; }
+  function end(){ token++; clearTimeout(TD); window.tbIntroRunning = false; dkLock = null; hideTail(); thaw(); clearTimeout(T); clearTimeout(T2); runPL(); if(cur && cur.leave) try{ cur.leave(); }catch(_){ } cur = null; B.classList.remove('on'); R.classList.remove('on'); setTimeout(()=>{ if(!window.tbIntroRunning) R.style.visibility = 'hidden'; }, 800); HG.style.opacity = '0'; bm = null; if(bmRaf) cancelAnimationFrame(bmRaf); bmRaf = 0; }
   B.querySelector('.n').addEventListener('click', ()=> show(i + 1)); B.querySelector('.s').addEventListener('click', end);
   addEventListener('resize', ()=>{ if(window.tbIntroRunning && cur && B.classList.contains('on')) place(cur, true); });
   addEventListener('keydown', e=>{ if(window.tbIntroRunning && e.key === 'Escape') end(); });
