@@ -407,7 +407,8 @@ body.kids #back{display:none}
 .bl-paper .bl-inner{touch-action:pan-y}   /* a sideways swipe in the text moves the page; up and down still scrolls */
 #presetsWrap{left:calc(max(12px, env(safe-area-inset-left, 0px)) + 32px)}
 @media (pointer:coarse){ .bl-paper .bl-inner{padding-left:calc(max(20px, env(safe-area-inset-left, 0px)) + 38px)} .bl-tab{width:44px} .bl-tab::after{content:"";position:absolute;left:100%;top:-6px;bottom:-6px;width:22px} #presetsWrap{left:calc(max(12px, env(safe-area-inset-left, 0px)) + 78px)} }   /* a wider tab: a finger can take it away from the screen edge, where the browser's back swipe lives */
-@media (max-width:760px){ .bl-paper .bl-inner{--ml:calc(max(16px, env(safe-area-inset-left, 0px)) + 4px);padding-left:var(--ml);padding-right:calc(var(--ml)/2)} }   /* a phone: only a small margin, on the right half of the left */
+@media (max-width:760px){ .bl-paper .bl-inner{--ml:calc(max(24px, env(safe-area-inset-left, 0px)) + 10px);padding-left:var(--ml);padding-right:calc(var(--ml)/2)} }   /* a phone: the tabs of the other pages stay on the left edge, the text starts just past them; on the right half that margin */
+@media (max-width:760px) and (pointer:coarse){ .bl-paper .bl-inner{--ml:calc(max(44px, env(safe-area-inset-left, 0px)) + 10px)} }   /* a finger's tabs are 44 px wide */
 .bl-paper ol.bl-list{margin:0 0 12px;padding-left:22px}
 .bl-paper ol.bl-list li{margin:0 0 2px}
 .bl-paper .bl-inner a{color:inherit;text-decoration:underline;text-underline-offset:2px}
@@ -3722,7 +3723,7 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
     const lens = nat.map((h, i)=> Math.max(h, steps[i] + 8)), colH = tops[N - 1] + lens[N - 1], step = colH/N;
     L.tops = tops; L.lens = lens;
     L.scrollMax = Math.max(0, 10 + colH - deckTop); L.step = step; L.off = Math.min(L.off || 0, L.scrollMax);   // too many for the height: the column scrolls
-    L = {...L, pw: Math.min(460, W - 24 - 14, W <= 760 ? Math.round(W*0.8) : Infinity), bd: 0};   // on a phone the page takes at most 80 % of the width   // a closed page is all the way out of sight: only its tab shows
+    L = {...L, pw: Math.min(460, W - 24 - 14, W <= 760 ? Math.round(W*0.7) : Infinity), bd: 0};   // on a phone the page takes at most 70 % of the width   // a closed page is all the way out of sight: only its tab shows
     cards.forEach(c=>{
       c.paper.style.width = L.pw + 'px';
       c.paper.style.setProperty('--under', under + 'px');   // the deck below lies over the page: the text can scroll up clear of it
