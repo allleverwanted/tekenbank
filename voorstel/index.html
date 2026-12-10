@@ -3714,14 +3714,21 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
     const avail = Math.max(Math.min(deckTop, 10 + N * tallest + 8), deckTop - innerHeight * 0.3);
     const slot = (avail - 10) / N;
     if(tallest > slot){ cards.forEach(c=>{ c.tab.style.fontSize = '12px'; }); tallest = Math.max(...cards.map(c=>c.tab.offsetHeight)); }
-    const step = Math.max(tallest, slot), len = step + 8;   // each tab lies a little over the one above it, like dividers
-    L.scrollMax = Math.max(0, 10 + N * step + 8 - deckTop); L.step = step; L.off = Math.min(L.off || 0, L.scrollMax);   // too many for the height: the column scrolls
+    const step = Math.max(tallest, slot);
+    // each tab lies over the one above it, like dividers. On a small screen as far as each label allows: the next tab starts
+    // just below the previous tab's words, so a short label takes little room and a long one more
+    const small = matchMedia('(max-width: 760px), (max-height: 760px)').matches || N * tallest + 18 > avail;
+    const nat = cards.map(c=>c.tab.offsetHeight), tops = [0];
+    cards.forEach((c, i)=>{ if(i) tops.push(tops[i - 1] + (small ? nat[i - 1] - 12 + 3 : step)); });   // 12: the tab's own bottom padding, 3: a breath before the next tab
+    L.tops = tops; L.lens = cards.map((c, i)=> small ? Math.max(nat[i], (i < N - 1 ? tops[i + 1] - tops[i] : 0) + 10) : step + 8);
+    const colH = tops[N - 1] + L.lens[N - 1];
+    L.scrollMax = Math.max(0, 10 + colH - deckTop); L.step = step; L.off = Math.min(L.off || 0, L.scrollMax);   // too many for the height: the column scrolls
     L = {...L, pw: Math.min(460, W - 24 - 14), bd: 0};   // a closed page is all the way out of sight: only its tab shows
     cards.forEach(c=>{
       c.paper.style.width = L.pw + 'px';
       c.paper.style.setProperty('--under', under + 'px');   // the deck below lies over the page: the text can scroll up clear of it
-      c.tab.style.height = len + 'px';
-      c.tab.style.top = (10 + c.i * step - (L.off || 0)) + 'px';
+      c.tab.style.height = L.lens[c.i] + 'px';
+      c.tab.style.top = (10 + L.tops[c.i] - (L.off || 0)) + 'px';
       setEdge(c, c.out ? Math.max(c.edge, L.bd) : L.bd);
     });
     restack();
@@ -3799,7 +3806,7 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
   function scrollTabs(dy){
     if(!L.scrollMax) return false;
     L.off = Math.max(0, Math.min(L.scrollMax, (L.off || 0) + dy));
-    cards.forEach(c=>{ c.tab.style.top = (10 + c.i * L.step - L.off) + 'px'; });
+    cards.forEach(c=>{ c.tab.style.top = (10 + L.tops[c.i] - L.off) + 'px'; });
     return true;
   }
   // pointing at a resting tab: its whole card peeks out a little, page and tab together
