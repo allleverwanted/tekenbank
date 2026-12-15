@@ -3328,8 +3328,8 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
   #intro .s{justify-self:start} #intro .n{justify-self:end}
   #intro .k{justify-self:center;opacity:.8;font-size:15px;font-variant-numeric:tabular-nums}
   #intro{transition:opacity .25s,left .3s,top .3s,background-color .2s,color .2s} #intro button{transition:color .2s}
-  #intro.inv{background:#000;color:#fff} #intro.inv button{color:#fff}
-  #introTail path{transition:fill .2s} #introTail line{transition:stroke .2s} #introTail.inv path{fill:#000} #introTail.inv line{stroke:#000}
+  #intro.inv{background:#000;color:#fff;transition:opacity .25s,left .3s,top .3s,background-color 0s,color 0s} #intro.inv button{color:#fff;transition:none}
+  #introTail path{transition:fill .2s} #introTail line{transition:stroke .2s} #introTail.inv path{fill:#000;transition:none} #introTail.inv line{stroke:#000;transition:none}
   #introTail{position:fixed;left:0;top:0;z-index:91;pointer-events:none;opacity:0;transition:opacity .25s;overflow:visible} #introTail.on{opacity:1}
   html .card.ihl{translate:0 -4px;transition:translate .35s ease-out} html .card.ihl .gt{background:var(--g);color:#fff;transition:background .4s,color .4s}
   html .ipulse{animation:tbpulse 1s ease-in-out infinite}
@@ -3481,20 +3481,20 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
     TL.classList.add('on');
   }
   (function tailLoop(now){ requestAnimationFrame(tailLoop); if(window.tbIntroRunning) drawTail(now); else if(tip) hideTail(); })(performance.now());
-  let T2 = 0, PL = null;   // PL: the old subject's clean-up, waiting for the light to be on its way
+  let T2 = 0, TB = 0, PL = null;   // PL: the old subject's clean-up, waiting for the light to be on its way
   const runPL = () => { const f = PL; PL = null; if(f) try{ f(); }catch(_){ } };
   function show(n){
     token++; runPL(); const prev = cur; i = n; cur = steps[i]; clearTimeout(T); clearTimeout(T2); PL = prev && prev.leave ? prev.leave : null;
     if(!cur){ end(); return; }
     tHold = performance.now() + (cur.shrink ? 1250 : cur.vgrow ? 1500 : 950);
-    if(!prev){ B.classList.remove('on'); hideTail(); } else { B.classList.add('inv'); TL.classList.add('inv'); }   // the turn of the page: the box goes dark a moment, its pointer with it
+    if(!prev){ B.classList.remove('on', 'inv'); TL.classList.remove('inv'); hideTail(); } else { B.classList.add('inv'); TL.classList.add('inv'); clearTimeout(TB); TB = setTimeout(()=>{ B.classList.remove('inv'); TL.classList.remove('inv'); }, 90); }   // the turn of the page: a short black blip of box and pointer, snapping in and fading out
     cur.t0 = performance.now() + 700;
     place(cur);   // the light leaves first: it is already on its way while the old subject is put away
     T = setTimeout(runPL, 120);
     T2 = setTimeout(()=>{
       if(cur.enter) try{ cur.enter(); }catch(_){ }
       B.querySelector('p').textContent = cur.text; B.querySelector('.k').textContent = (i + 1) + '/' + steps.length; B.querySelector('.n').textContent = i === steps.length - 1 ? 'klaar' : 'volgende';
-      B.classList.add('on'); place(cur, 'live'); setTimeout(()=>{ B.classList.remove('inv'); TL.classList.remove('inv'); }, 320);
+      B.classList.add('on'); place(cur, 'live');
       if(i === steps.length - 1){ const my = token; clearTimeout(TD); TD = setTimeout(()=>{ if(my === token) dissolve(); }, 5000); }   // the last frame dissolves by itself
     }, 640);
   }
