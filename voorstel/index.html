@@ -1673,7 +1673,7 @@ function applyStyle(){
   horizon.visible = drawing && state.groundOn;
   grid.visible = state.gridOn && !panoActive() && (state.groundOn || drawing); grid.material.opacity = drawing ? 0.5 : dark ? 0.15 : 0.35;   // in the sketch the grid is drawn in light grey on the paper
   if(grid.material.color){ grid.material.vertexColors = !drawing; grid.material.color.setHex(drawing ? 0xbdbdbd : 0xffffff); grid.material.needsUpdate = true; }
-  if(state.env === 'studio' && !state.treeOn){ state.treeOn = true; $('tTree').checked = true; }   // the studio always has its linde
+  if(state.env === 'studio' && !state.treeOn && panoTreeSaved == null){ state.treeOn = true; $('tTree').checked = true; }   // the studio always has its linde
   if(typeof setSeason === 'function' && ptree.userData.month !== seasonMonth()) setSeason(seasonMonth());
   tree.visible = state.treeOn && state.treeSimple; ptree.visible = state.treeOn && !state.treeSimple; tintPointTree(); setOpts('treeKind', 't', state.treeSimple ? 'eenvoudig' : 'punten');
   renderer.shadowMap.enabled = state.shadow;
@@ -1710,7 +1710,8 @@ function readout(){
 }
 
 /* ============================================================ 360° */
-function setPano(on){ envDirty = true; $('panoCtl').style.display = on ? 'block' : 'none'; if(on){ scene.background = panoStand ? null : panoTex; scene.fog = null; hemi.intensity = 0.5; sun.intensity = 0.9; cloudG.visible = cloudBig.visible = false; if(state.autoEnv){ const el = $('autoEnv'); el.checked = false; el.dispatchEvent(new Event('change')); } } else scene.background = new THREE.Color(0xf3f1ec); applyStyle(); }
+var panoTreeSaved = null;   // (var: applyStyle may run before this line) the tree's state before a 360 photo came in: the photo brings its own trees, so ours steps aside and comes back after
+function setPano(on){ envDirty = true; if(on && panoTreeSaved == null){ panoTreeSaved = state.treeOn; state.treeOn = false; $('tTree').checked = false; } else if(!on && panoTreeSaved != null){ state.treeOn = panoTreeSaved; $('tTree').checked = panoTreeSaved; panoTreeSaved = null; } $('panoCtl').style.display = on ? 'block' : 'none'; if(on){ scene.background = panoStand ? null : panoTex; scene.fog = null; hemi.intensity = 0.5; sun.intensity = 0.9; cloudG.visible = cloudBig.visible = false; if(state.autoEnv){ const el = $('autoEnv'); el.checked = false; el.dispatchEvent(new Event('change')); } } else scene.background = new THREE.Color(0xf3f1ec); applyStyle(); }
 $('pano').addEventListener('change', e=>{ const f = e.target.files && e.target.files[0]; if(!f) return; new THREE.TextureLoader().load(URL.createObjectURL(f), tex=>{ tex.mapping = THREE.EquirectangularReflectionMapping; tex.colorSpace = THREE.SRGBColorSpace; if(panoTex) panoTex.dispose(); panoTex = tex; if(panoStand) standTex(); if(isDrawing()) state.env = 'dag'; setPano(true); }); });
 $('panoOff').addEventListener('click', ()=>{ setStand(false); setPano(false); $('pano').value=''; });
 $('panoRefl').addEventListener('change', applyStyle);
@@ -3327,9 +3328,9 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
   #intro .ib{display:grid;grid-template-columns:1fr auto 1fr}
   #intro .s{justify-self:start} #intro .n{justify-self:end}
   #intro .k{justify-self:center;opacity:.8;font-size:15px;font-variant-numeric:tabular-nums}
-  #intro{transition:opacity .25s,left .3s,top .3s,background-color .2s,color .2s} #intro button{transition:color .2s}
-  #intro.inv{background:#000;color:#fff;transition:opacity .25s,left .3s,top .3s,background-color 0s,color 0s} #intro.inv button{color:#fff;transition:none}
-  #introTail path{transition:fill .2s} #introTail line{transition:stroke .2s} #introTail.inv path{fill:#000;transition:none} #introTail.inv line{stroke:#000;transition:none}
+  #intro{transition:opacity .25s,left .3s,top .3s}
+  #intro.inv{background:#000;color:#fff} #intro.inv button{color:#fff}
+  #introTail.inv path{fill:#000} #introTail.inv line{stroke:#000}
   #introTail{position:fixed;left:0;top:0;z-index:91;pointer-events:none;opacity:0;transition:opacity .25s;overflow:visible} #introTail.on{opacity:1}
   html .card.ihl{translate:0 -4px;transition:translate .35s ease-out} html .card.ihl .gt{background:var(--g);color:#fff;transition:background .4s,color .4s}
   html .ipulse{animation:tbpulse 1s ease-in-out infinite}
@@ -3481,29 +3482,31 @@ window.tbIntroExtra = window.tbIntroExtra || [];   // a hosting page may add its
     TL.classList.add('on');
   }
   (function tailLoop(now){ requestAnimationFrame(tailLoop); if(window.tbIntroRunning) drawTail(now); else if(tip) hideTail(); })(performance.now());
-  let T2 = 0, TB = 0, PL = null;   // PL: the old subject's clean-up, waiting for the light to be on its way
+  let T2 = 0, PL = null;   // PL: the old subject's clean-up, waiting for the light to be on its way
   const runPL = () => { const f = PL; PL = null; if(f) try{ f(); }catch(_){ } };
   function show(n){
     token++; runPL(); const prev = cur; i = n; cur = steps[i]; clearTimeout(T); clearTimeout(T2); PL = prev && prev.leave ? prev.leave : null;
     if(!cur){ end(); return; }
     tHold = performance.now() + (cur.shrink ? 1250 : cur.vgrow ? 1500 : 950);
-    if(!prev){ B.classList.remove('on', 'inv'); TL.classList.remove('inv'); hideTail(); } else { B.classList.add('inv'); TL.classList.add('inv'); clearTimeout(TB); TB = setTimeout(()=>{ B.classList.remove('inv'); TL.classList.remove('inv'); }, 90); }   // the turn of the page: a short black blip of box and pointer, snapping in and fading out
+    if(!prev){ B.classList.remove('on'); hideTail(); }
     cur.t0 = performance.now() + 700;
-    place(cur);   // the light leaves first: it is already on its way while the old subject is put away
-    T = setTimeout(runPL, 120);
-    T2 = setTimeout(()=>{
-      if(cur.enter) try{ cur.enter(); }catch(_){ }
-      B.querySelector('p').textContent = cur.text; B.querySelector('.k').textContent = (i + 1) + '/' + steps.length; B.querySelector('.n').textContent = i === steps.length - 1 ? 'klaar' : 'volgende';
-      B.classList.add('on'); place(cur, 'live');
-      if(i === steps.length - 1){ const my = token; clearTimeout(TD); TD = setTimeout(()=>{ if(my === token) dissolve(); }, 5000); }   // the last frame dissolves by itself
-    }, 640);
+    place(cur);   // everything starts on the click: the light leaves, the old subject is put away, the new one comes in, the text swaps
+    runPL();
+    if(cur.enter) try{ cur.enter(); }catch(_){ }
+    B.querySelector('p').textContent = cur.text; B.querySelector('.k').textContent = (i + 1) + '/' + steps.length; B.querySelector('.n').textContent = i === steps.length - 1 ? 'klaar' : 'volgende';
+    B.classList.add('on'); place(cur, true);   // the new subject may have moved on enter: the light in flight gets the new aim
+    if(i === steps.length - 1){ const my = token; clearTimeout(TD); TD = setTimeout(()=>{ if(my === token) dissolve(); }, 5000); }   // the last frame dissolves by itself
   }
   let TD = 0;
   function dissolve(){ const my = token, els = [R, B, TL]; els.forEach(el=>{ el.style.transition = 'opacity 1s ease'; }); B.classList.remove('on'); R.classList.remove('on'); hideTail();
     setTimeout(()=>{ els.forEach(el=>{ el.style.transition = ''; }); if(my === token) end(); }, 1050); }
   (function follow(){ if(window.tbIntroRunning && cur && cur.track && B.classList.contains('on') && performance.now() - (cur.t0 || 0) > (cur.followAfter ?? 750)) place(cur, 'follow'); requestAnimationFrame(follow); })();   // a subject that moves by itself keeps its light, frame by frame
-  function end(){ token++; clearTimeout(TD); window.tbIntroRunning = false; dkLock = null; hideTail(); thaw(); clearTimeout(T); clearTimeout(T2); runPL(); if(cur && cur.leave) try{ cur.leave(); }catch(_){ } cur = null; B.classList.remove('on'); R.classList.remove('on'); setTimeout(()=>{ if(!window.tbIntroRunning) R.style.visibility = 'hidden'; }, 800); HG.style.opacity = '0'; bm = null; if(bmRaf) cancelAnimationFrame(bmRaf); bmRaf = 0; }
-  B.querySelector('.n').addEventListener('click', ()=> show(i + 1)); B.querySelector('.s').addEventListener('click', end);
+  function end(){ B.classList.remove('inv'); TL.classList.remove('inv'); token++; clearTimeout(TD); window.tbIntroRunning = false; dkLock = null; hideTail(); thaw(); clearTimeout(T); clearTimeout(T2); runPL(); if(cur && cur.leave) try{ cur.leave(); }catch(_){ } cur = null; B.classList.remove('on'); R.classList.remove('on'); setTimeout(()=>{ if(!window.tbIntroRunning) R.style.visibility = 'hidden'; }, 800); HG.style.opacity = '0'; bm = null; if(bmRaf) cancelAnimationFrame(bmRaf); bmRaf = 0; }
+  { const N = B.querySelector('.n'), dark = on => { B.classList.toggle('inv', on); TL.classList.toggle('inv', on); }; let pd = false;   // the turn of the page: on the press, box and pointer go black for as long as the button is held
+    N.addEventListener('pointerdown', e=>{ if(e.button) return; pd = true; dark(true); show(i + 1); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => N.addEventListener(t, ()=>{ dark(false); if(t !== 'pointerup') pd = false; }));
+    N.addEventListener('click', ()=>{ if(pd){ pd = false; return; } show(i + 1); }); }   // a keyboard press comes as a click alone
+  B.querySelector('.s').addEventListener('click', end);
   addEventListener('resize', ()=>{ if(window.tbIntroRunning && cur && B.classList.contains('on')) place(cur, true); });
   addEventListener('keydown', e=>{ if(window.tbIntroRunning && e.key === 'Escape') end(); });
   window.tbIntro = function(from){ if(window.tbIntroRunning) end(); window.tbIntroRunning = true; bm = null; dkLock = (typeof isDark === 'function' && isDark()); R.style.visibility = ''; freeze();

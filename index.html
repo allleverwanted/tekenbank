@@ -1574,7 +1574,7 @@ function applyStyle(){
   horizon.visible = drawing && state.groundOn;
   grid.visible = state.gridOn && !panoActive() && (state.groundOn || drawing); grid.material.opacity = drawing ? 0.5 : dark ? 0.15 : 0.35;   // in the sketch the grid is drawn in light grey on the paper
   if(grid.material.color){ grid.material.vertexColors = !drawing; grid.material.color.setHex(drawing ? 0xbdbdbd : 0xffffff); grid.material.needsUpdate = true; }
-  if(state.env === 'studio' && !state.treeOn){ state.treeOn = true; $('tTree').checked = true; }   // the studio always has its linde
+  if(state.env === 'studio' && !state.treeOn && panoTreeSaved == null){ state.treeOn = true; $('tTree').checked = true; }   // the studio always has its linde
   if(typeof setSeason === 'function' && ptree.userData.month !== seasonMonth()) setSeason(seasonMonth());
   tree.visible = state.treeOn && state.treeSimple; ptree.visible = state.treeOn && !state.treeSimple; tintPointTree(); setOpts('treeKind', 't', state.treeSimple ? 'eenvoudig' : 'punten');
   renderer.shadowMap.enabled = state.shadow;
@@ -1611,7 +1611,8 @@ function readout(){
 }
 
 /* ============================================================ 360° */
-function setPano(on){ envDirty = true; $('panoCtl').style.display = on ? 'block' : 'none'; if(on){ scene.background = panoTex; scene.fog = null; hemi.intensity = 0.5; sun.intensity = 0.9; } else scene.background = new THREE.Color(0xf3f1ec); applyStyle(); }
+var panoTreeSaved = null;   // (var: applyStyle may run before this line) the tree's state before a 360 photo came in: the photo brings its own trees, so ours steps aside and comes back after
+function setPano(on){ envDirty = true; if(on && panoTreeSaved == null){ panoTreeSaved = state.treeOn; state.treeOn = false; $('tTree').checked = false; } else if(!on && panoTreeSaved != null){ state.treeOn = panoTreeSaved; $('tTree').checked = panoTreeSaved; panoTreeSaved = null; } $('panoCtl').style.display = on ? 'block' : 'none'; if(on){ scene.background = panoTex; scene.fog = null; hemi.intensity = 0.5; sun.intensity = 0.9; } else scene.background = new THREE.Color(0xf3f1ec); applyStyle(); }
 $('pano').addEventListener('change', e=>{ const f = e.target.files && e.target.files[0]; if(!f) return; new THREE.TextureLoader().load(URL.createObjectURL(f), tex=>{ tex.mapping = THREE.EquirectangularReflectionMapping; tex.colorSpace = THREE.SRGBColorSpace; if(panoTex) panoTex.dispose(); panoTex = tex; if(isDrawing()) state.env = 'dag'; setPano(true); }); });
 $('panoOff').addEventListener('click', ()=>{ setPano(false); $('pano').value=''; });
 $('panoRefl').addEventListener('change', applyStyle);
